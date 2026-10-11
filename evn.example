@@ -1,0 +1,1 @@
+DATABASE = "mongodb+srv://user_name:password@cluster0.8ukszne.mongodb.net/database_name"
