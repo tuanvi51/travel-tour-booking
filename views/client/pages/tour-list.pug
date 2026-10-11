@@ -1,10 +1,8 @@
-doctype html
-html
-  head
-    title Danh sách tour
-  body
-    div Header
+extends ../layouts/default.pug
 
-    h1 Danh sách tour
+block main 
+  h1 Danh sách tour
 
-    div Footer
+  ul
+    each item in tourList
+      li #{item.name} (Phương tiện: #{item.vehicle})
