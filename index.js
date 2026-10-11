@@ -1,13 +1,12 @@
 const express = require('express');
 const path = require('path');
 const mongoose = require('mongoose');
+require("dotenv").config();
 
-mongoose.connect('mongodb+srv://letuanvi1510206_db_user:zXS08xTonrWEQ23u@cluster0.8ukszne.mongodb.net/tour-management');
+mongoose.connect(process.env.DATABASE);
 
-const Tour = mongoose.model('Tour', {
-  name: String,
-  vehicle: String
-}, 'tours');
+
+const Tour = require("./models/tour.model");
 
 const app = express();
 const port = 3000;
@@ -27,7 +26,7 @@ app.get('/', (req, res) => {
 
 app.get('/tours', async (req, res) => {
   const tourList = await Tour.find({});
-  console.log("Danh sách tour từ DB:", tourList);
+  console.log(tourList)
   res.render("client/pages/tour-list", {
     pageTitle: "Danh sách tour",
     tourList: tourList
