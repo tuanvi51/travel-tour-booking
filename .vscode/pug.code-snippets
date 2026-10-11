@@ -1,0 +1,16 @@
+{
+  "Pug page": {
+    "prefix": "pug-page",
+    "body": [
+      "doctype html",
+      "html",
+      "  head",
+      "    title ${1:Trang chủ}",
+      "  body",
+      "    div Header",
+      "    h1 ${2:Trang chủ}",
+      "    div Footer"
+    ],
+    "description": "Starter page structure for a Pug view"
+  }
+}

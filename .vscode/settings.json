@@ -1,0 +1,14 @@
+{
+  "emmet.includeLanguages": {
+    "pug": "html"
+  },
+  "emmet.triggerExpansionOnTab": true,
+  "[pug]": {
+    "editor.quickSuggestions": {
+      "other": true,
+      "comments": true,
+      "strings": true
+    },
+    "editor.suggest.snippetsPreventQuickSuggestions": false
+  }
+}
