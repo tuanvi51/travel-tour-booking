@@ -4,4 +4,6 @@ const tourController = require("../../controllers/client/tour.controller");
 
 router.get('/', tourController.list);
 
-module.exports = router;    
+router.get('/detail', tourController.detail);
+
+module.exports = router;
