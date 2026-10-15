@@ -5,7 +5,7 @@ require("dotenv").config();
 
 const database = require('./config/database');
 
-
+const adminRoutes = require("./routes/admin/index.route");
 const clientRoutes = require("./routes/client/index.route");
 
 const app = express();
@@ -21,6 +21,11 @@ app.set('view engine', 'pug');
 // thiet lap thu muc chua file tinh cua fe
 app.use(express.static(path.join(__dirname, 'public')));
 
+// tao bien toan cuc trong file pug 
+app.locals.pathAdmin = variable.pathAdmin;
+
+// thiet lap duong dan 
+app.use(`/${variable.pathAdmin}`, adminRoutes);
 app.use('/', clientRoutes)
 
 
