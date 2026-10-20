@@ -6,6 +6,14 @@ router.get('/login', accountController.login);
 
 router.get('/register', accountController.register);
 
+router.post(
+    '/register',
+    accountValidate.registerPost,
+    accountController.registerPost
+)
+
+router.get('/register-initial', accountController.registerInitial);
+
 router.get('/forgot-password', accountController.forgotPassword)
 
 

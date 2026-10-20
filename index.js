@@ -24,6 +24,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 // tao bien toan cuc trong file pug 
 app.locals.pathAdmin = variable.pathAdmin;
 
+//cho phep gui len data dang json
+app.use(express.json());
+
 // thiet lap duong dan 
 app.use(`/${variable.pathAdmin}`, adminRoutes);
 app.use('/', clientRoutes)
