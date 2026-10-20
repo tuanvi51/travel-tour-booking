@@ -8,6 +8,8 @@ const database = require('./config/database');
 const adminRoutes = require("./routes/admin/index.route");
 const clientRoutes = require("./routes/client/index.route");
 
+const cookieParser = require('cookie-parser');
+
 const app = express();
 const port = 3000;
 
@@ -22,13 +24,18 @@ app.set('view engine', 'pug');
 app.use(express.static(path.join(__dirname, 'public')));
 
 // tao bien toan cuc trong file pug 
-app.locals.pathAdmin = variable.pathAdmin;
+app.locals.pathAdmin = variableConfig.pathAdmin;
+
+// tao bien toan cuc trong cac file be
+global.pathAdmin = variableConfig.pathAdmin;
 
 //cho phep gui len data dang json
 app.use(express.json());
+// su dung cookie parser
+app.use(cookieParser());
 
 // thiet lap duong dan 
-app.use(`/${variable.pathAdmin}`, adminRoutes);
+app.use(`/${variableConfig.pathAdmin}`, adminRoutes);
 app.use('/', clientRoutes)
 
 
