@@ -11,6 +11,11 @@ const settingRoutes = require("./setting.route")
 const profileRoutes = require("./profile.route")
 const authMiddleware = require("../../middlewares/auth.middleware");
 
+router.use((req, res, next) => {
+    res.setheader('cache-control', 'no-cache, no-store')
+    next()
+})
+
 router.use('/accounts', accountRoutes);
 router.use('/dashboard', authMiddleware.verifyToken, dashboardRoutes);
 router.use('/category', authMiddleware.verifyToken, categoryRoutes);
