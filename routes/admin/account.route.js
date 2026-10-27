@@ -2,6 +2,8 @@ const router = require('express').Router();
 
 const accountController = require("../../controllers/admin/account.controller");
 
+const authMiddleware = require("../../middlewares/auth.middleware");
+
 router.get('/login', accountController.login);
 
 
@@ -31,6 +33,8 @@ router.get('/otp-password', accountController.otpPassword)
 router.post('/otp-password', accountController.otpPasswordPost)
 
 router.get('/reset-password', accountController.resetPassword)
+
+router.post('/reset-password', authMiddleware.verifyToken, accountController.resetPasswordPost)
 
 router.post('/logout', accountController.logoutPost)
 
