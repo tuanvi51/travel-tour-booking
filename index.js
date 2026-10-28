@@ -1,44 +1,47 @@
-const express = require('express');
+const express = require('express')
 const path = require('path');
-
-require("dotenv").config();
-
-const database = require('./config/database');
-
+require('dotenv').config();
+const database = require("./config/database");
 const adminRoutes = require("./routes/admin/index.route");
 const clientRoutes = require("./routes/client/index.route");
-
+const variableConfig = require("./config/variable");
 const cookieParser = require('cookie-parser');
+const flash = require('express-flash');
+const session = require('express-session');
 
-const app = express();
-const port = 3000;
+const app = express()
+const port = 3000
 
-// ket noi database
+// Kết nối Database
 database.connect();
 
-// thiet lap views 
-app.set("views", path.join(__dirname, 'views'));
+// Thiết lập views
+app.set('views', path.join(__dirname, "views"));
 app.set('view engine', 'pug');
 
-// thiet lap thu muc chua file tinh cua fe
-app.use(express.static(path.join(__dirname, 'public')));
+// Thiết lập thư mục chứa file tĩnh của Frontend
+app.use(express.static(path.join(__dirname, "public")));
 
-// tao bien toan cuc trong file pug 
+// Tạo biến toàn cục trong file PUG
 app.locals.pathAdmin = variableConfig.pathAdmin;
 
-// tao bien toan cuc trong cac file be
+// Tạo biến toàn cục trong các file backend
 global.pathAdmin = variableConfig.pathAdmin;
 
-//cho phep gui len data dang json
+// Cho phép gửi data lên dạng json
 app.use(express.json());
-// su dung cookie parser
-app.use(cookieParser());
 
-// thiet lap duong dan 
+// Sử dụng cookie-parser
+app.use(cookieParser("SFGWHSDSGSDSD"));
+
+// Nhúng Flash
+app.use(session({ cookie: { maxAge: 60000 } }));
+app.use(flash());
+
+// Thiết lập đường dẫn
 app.use(`/${variableConfig.pathAdmin}`, adminRoutes);
-app.use('/', clientRoutes)
-
+app.use("/", clientRoutes);
 
 app.listen(port, () => {
-  console.log(`Example app listening on port ${port}`);
-});
+  console.log(`Website đang chạy trên cổng ${port}`)
+})
