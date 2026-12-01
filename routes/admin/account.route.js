@@ -2,31 +2,31 @@ const router = require('express').Router();
 
 const accountController = require("../../controllers/admin/account.controller");
 
-const authMiddleware = require("../../middlewares/auth.middleware");
+const accountValidate = require("../../validates/admin/account.validate");
 
-router.get('/login', accountController.login);
+const authMiddleware = require("../../middlewares/admin/auth.middleware");
 
-
-router.post(
-    '/login',
-    accountValidate.loginPost,
-    accountController.loginPost
-)
-
-router.get('/register', accountController.register);
+router.get('/login', accountController.login)
 
 router.post(
-    '/register',
-    accountValidate.registerPost,
-    accountController.registerPost
+  '/login', 
+  accountValidate.loginPost, 
+  accountController.loginPost
 )
 
-router.get('/register-initial', accountController.registerInitial);
+router.get('/register', accountController.register)
+
+router.post(
+  '/register', 
+  accountValidate.registerPost, 
+  accountController.registerPost
+)
+
+router.get('/register-initial', accountController.registerInitial)
 
 router.get('/forgot-password', accountController.forgotPassword)
 
 router.post('/forgot-password', accountController.forgotPasswordPost)
-
 
 router.get('/otp-password', accountController.otpPassword)
 
@@ -38,4 +38,4 @@ router.post('/reset-password', authMiddleware.verifyToken, accountController.res
 
 router.post('/logout', accountController.logoutPost)
 
-module.exports = router; 
+module.exports = router;

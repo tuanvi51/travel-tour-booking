@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const multer = require('multer');
+const multer  = require('multer');
 
 const cloudinaryHelper = require("../../helpers/cloudinary.helper");
 
@@ -14,13 +14,13 @@ router.get('/list', tourController.list)
 router.get('/create', tourController.create)
 
 router.post(
-    '/create',
-    upload.fields([
-        { name: 'avatar', maxCount: 1 },
-        { name: 'images', maxCount: 10 }
-    ]),
-    tourValidate.createPost,
-    tourController.createPost
+  '/create', 
+  upload.fields([
+    { name: 'avatar', maxCount: 1 },
+    { name: 'images', maxCount: 10 }
+  ]),
+  tourValidate.createPost,
+  tourController.createPost
 )
 
 router.get('/trash', tourController.trash)
@@ -28,13 +28,13 @@ router.get('/trash', tourController.trash)
 router.get('/edit/:id', tourController.edit)
 
 router.patch(
-    '/edit/:id',
-    upload.fields([
-        { name: 'avatar', maxCount: 1 },
-        { name: 'images', maxCount: 10 }
-    ]),
-    tourValidate.createPost,
-    tourController.editPatch
+  '/edit/:id', 
+  upload.fields([
+    { name: 'avatar', maxCount: 1 },
+    { name: 'images', maxCount: 10 }
+  ]), 
+  tourValidate.createPost,
+  tourController.editPatch
 )
 
 router.patch('/delete/:id', tourController.deletePatch)
