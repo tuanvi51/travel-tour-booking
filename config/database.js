@@ -1,11 +1,11 @@
 const mongoose = require('mongoose');
 
-module.exports.connect = () => {
+module.exports.connect = async () => {
     try {
-        mongoose.connect(process.env.DATABASE);
-        console.log("connect to database");
-    }
-    catch (error) {
-        console.log("Error connecting to database");
+        await mongoose.connect(process.env.DATABASE);
+        console.log("Kết nối DB thành công!");
+    } catch (error) {
+        console.log("Kết nối DB thất bại!");
+        console.log(error);
     }
 }
