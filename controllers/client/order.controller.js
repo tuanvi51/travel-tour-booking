@@ -1,6 +1,7 @@
 const Tour = require("../../models/tour.model");
 const Order = require("../../models/order.model");
 const City = require("../../models/city.model");
+const Coupon = require("../../models/coupon.model");
 
 const variableConfig = require("../../config/variable");
 const gererateHelper = require("../../helpers/generate.helper");
@@ -8,73 +9,179 @@ const sortHelper = require("../../helpers/sort.helper");
 
 const axios = require('axios').default; // npm install axios
 const CryptoJS = require('crypto-js'); // npm install crypto-js
+const crypto = require("crypto");
 const moment = require("moment");
 
 module.exports.createPost = async (req, res) => {
   try {
-    req.body.orderCode = "OD" + gererateHelper.generateRandomNumber(10);
+    const orderCode = "OD" + gererateHelper.generateRandomNumber(10);
+    const itemsFinal = [];
+    const tourUpdates = [];
 
-    // Danh sách tour
+    // Kiểm tra toàn bộ tour và tồn kho trước khi trừ
     for (const item of req.body.items) {
+      const quantityAdult = parseInt(item.quantityAdult) || 0;
+      const quantityChildren = parseInt(item.quantityChildren) || 0;
+      const quantityBaby = parseInt(item.quantityBaby) || 0;
+
+      if(quantityAdult < 0 || quantityChildren < 0 || quantityBaby < 0 || (quantityAdult + quantityChildren + quantityBaby <= 0)) {
+        res.json({
+          code: "error",
+          message: "Số lượng hành khách không hợp lệ!"
+        });
+        return;
+      }
+
       const infoTour = await Tour.findOne({
         _id: item.tourId,
         status: "active",
         deleted: false
-      })
+      });
 
-      if(infoTour) {
-        // Thêm giá
-        item.priceNewAdult = infoTour.priceNewAdult;
-        item.priceNewChildren = infoTour.priceNewChildren;
-        item.priceNewBaby = infoTour.priceNewBaby;
-
-        // Ngày khởi hành
-        item.departureDate = infoTour.departureDate;
-
-        // Ảnh
-        item.avatar = infoTour.avatar;
-
-        // Tiêu đề
-        item.name = infoTour.name;
-
-        // Cập nhật lại số lượng còn lại của tour
-        if(infoTour.stockAdult < item.quantityAdult || infoTour.stockChildren < item.quantityChildren || infoTour.stockBaby < item.quantityBaby) {
-          res.json({
-            code: "error",
-            message: `Số lượng chỗ của tour ${item.name} đã hết, vui lòng chọn lại`
-          })
-          return;
-        }
-
-        await Tour.updateOne({
-          _id: item.tourId
-        }, {
-          stockAdult: infoTour.stockAdult - item.quantityAdult,
-          stockChildren: infoTour.stockChildren - item.quantityChildren,
-          stockBaby: infoTour.stockBaby - item.quantityBaby,
-        })
+      if(!infoTour) {
+        res.json({
+          code: "error",
+          message: "Có tour không tồn tại hoặc đã ngừng hoạt động, vui lòng kiểm tra lại giỏ hàng!"
+        });
+        return;
       }
+
+      if(infoTour.stockAdult < quantityAdult || infoTour.stockChildren < quantityChildren || infoTour.stockBaby < quantityBaby) {
+        res.json({
+          code: "error",
+          message: `Số lượng chỗ của tour ${infoTour.name} đã hết, vui lòng chọn lại`
+        });
+        return;
+      }
+
+      itemsFinal.push({
+        tourId: infoTour.id,
+        locationFrom: item.locationFrom || "",
+        quantityAdult: quantityAdult,
+        quantityChildren: quantityChildren,
+        quantityBaby: quantityBaby,
+        priceNewAdult: infoTour.priceNewAdult,
+        priceNewChildren: infoTour.priceNewChildren,
+        priceNewBaby: infoTour.priceNewBaby,
+        departureDate: infoTour.departureDate,
+        avatar: infoTour.avatar,
+        name: infoTour.name
+      });
+
+      tourUpdates.push({
+        tourId: infoTour.id,
+        quantityAdult: quantityAdult,
+        quantityChildren: quantityChildren,
+        quantityBaby: quantityBaby
+      });
     }
 
-    // Thanh toán
     // Tạm tính
-    req.body.subTotal = req.body.items.reduce((sum, item) => {
+    const subTotal = itemsFinal.reduce((sum, item) => {
       return sum + ((item.priceNewAdult * item.quantityAdult) + (item.priceNewChildren * item.quantityChildren) + (item.priceNewBaby * item.quantityBaby));
     }, 0);
 
-    // Giảm
-    req.body.discount = 0;
+    // Kiểm tra & áp dụng mã giảm giá (nếu có)
+    let discount = 0;
+    let couponCode = "";
+    let couponApplied = null;
+
+    if(req.body.couponCode) {
+      const codeInput = req.body.couponCode.trim().toUpperCase();
+      const coupon = await Coupon.findOne({
+        code: codeInput,
+        status: "active",
+        deleted: false
+      });
+
+      if(!coupon) {
+        res.json({
+          code: "error",
+          message: "Mã giảm giá không tồn tại hoặc đã ngừng áp dụng!"
+        });
+        return;
+      }
+
+      if(coupon.expireAt && new Date(coupon.expireAt) < new Date()) {
+        res.json({
+          code: "error",
+          message: "Mã giảm giá đã hết hạn!"
+        });
+        return;
+      }
+
+      if(coupon.quantity <= 0) {
+        res.json({
+          code: "error",
+          message: "Mã giảm giá đã hết lượt sử dụng!"
+        });
+        return;
+      }
+
+      if(coupon.minOrderValue > 0 && subTotal < coupon.minOrderValue) {
+        res.json({
+          code: "error",
+          message: `Đơn hàng tối thiểu ${coupon.minOrderValue.toLocaleString("vi-VN")}đ để áp dụng mã này!`
+        });
+        return;
+      }
+
+      if(coupon.type == "percent") {
+        discount = Math.floor((subTotal * coupon.value) / 100);
+        if(coupon.maxDiscount > 0 && discount > coupon.maxDiscount) {
+          discount = coupon.maxDiscount;
+        }
+      } else {
+        discount = coupon.value;
+      }
+
+      if(discount > subTotal) {
+        discount = subTotal;
+      }
+
+      couponCode = coupon.code;
+      couponApplied = coupon;
+    }
+
+    // Trừ tồn kho các tour sau khi đã kiểm tra hợp lệ toàn bộ
+    for (const u of tourUpdates) {
+      await Tour.updateOne({
+        _id: u.tourId
+      }, {
+        $inc: {
+          stockAdult: -u.quantityAdult,
+          stockChildren: -u.quantityChildren,
+          stockBaby: -u.quantityBaby
+        }
+      });
+    }
+
+    // Trừ số lượng mã giảm giá (nếu có)
+    if(couponApplied) {
+      await Coupon.updateOne({
+        _id: couponApplied.id
+      }, {
+        $inc: { quantity: -1 }
+      });
+    }
 
     // Thanh toán
-    req.body.total = req.body.subTotal - req.body.discount;
+    const total = Math.max(0, subTotal - discount);
 
-    // Trạng thái thanh toán
-    req.body.paymentStatus = "unpaid"; // unpaid: chưa thánh toán, paid: đã thanh toán
-
-    // Trạng thái đơn hàng
-    req.body.status = "initial"; // initial: khởi tạo, done: hoàn thành, cancel: hủy
-
-    const newRecord = new Order(req.body);
+    const newRecord = new Order({
+      orderCode: orderCode,
+      fullName: req.body.fullName,
+      phone: req.body.phone,
+      note: req.body.note || "",
+      items: itemsFinal,
+      subTotal: subTotal,
+      discount: discount,
+      couponCode: couponCode,
+      total: total,
+      paymentMethod: req.body.paymentMethod,
+      paymentStatus: "unpaid", // unpaid: chưa thanh toán, paid: đã thanh toán
+      status: "initial" // initial: khởi tạo, done: hoàn thành, cancel: hủy
+    });
     await newRecord.save();
 
     res.json({
@@ -106,11 +213,14 @@ module.exports.success = async (req, res) => {
       return;
     }
 
-    orderDetail.paymentMethodName = variableConfig.paymentMethod.find(item => item.value == orderDetail.paymentMethod).label;
+    const paymentMethodInfo = variableConfig.paymentMethod.find(item => item.value == orderDetail.paymentMethod);
+    orderDetail.paymentMethodName = paymentMethodInfo ? paymentMethodInfo.label : "";
 
-    orderDetail.paymentStatusName = variableConfig.paymentStatus.find(item => item.value == orderDetail.paymentStatus).label;
+    const paymentStatusInfo = variableConfig.paymentStatus.find(item => item.value == orderDetail.paymentStatus);
+    orderDetail.paymentStatusName = paymentStatusInfo ? paymentStatusInfo.label : "";
 
-    orderDetail.statusName = variableConfig.orderStatus.find(item => item.value == orderDetail.status).label;
+    const statusInfo = variableConfig.orderStatus.find(item => item.value == orderDetail.status);
+    orderDetail.statusName = statusInfo ? statusInfo.label : "";
 
     orderDetail.createdAtFormat = moment(orderDetail.createdAt).format("HH:mm - DD/MM/YYYY");
 
@@ -225,7 +335,7 @@ module.exports.paymentZaloPayResultPost = async (req, res) => {
     }
     else {
       // thanh toán thành công
-      let dataJson = JSON.parse(dataStr, config.key2);
+      let dataJson = JSON.parse(dataStr);
       const [ phone, orderId ] = dataJson.app_user.split("-");
 
       await Order.updateOne({
@@ -267,9 +377,9 @@ module.exports.paymentVNPay = async (req, res) => {
     let createDate = moment(date).format('YYYYMMDDHHmmss');
     
     let ipAddr = req.headers['x-forwarded-for'] ||
-        req.connection.remoteAddress ||
+        req.ip ||
         req.socket.remoteAddress ||
-        req.connection.socket.remoteAddress;
+        "127.0.0.1";
     
     let tmnCode = process.env.VNPAY_CODE;
     let secretKey = process.env.VNPAY_SECRET;
@@ -302,9 +412,8 @@ module.exports.paymentVNPay = async (req, res) => {
 
     let querystring = require('qs');
     let signData = querystring.stringify(vnp_Params, { encode: false });
-    let crypto = require("crypto");     
     let hmac = crypto.createHmac("sha512", secretKey);
-    let signed = hmac.update(new Buffer(signData, 'utf-8')).digest("hex"); 
+    let signed = hmac.update(Buffer.from(signData, 'utf-8')).digest("hex"); 
     vnp_Params['vnp_SecureHash'] = signed;
     vnpUrl += '?' + querystring.stringify(vnp_Params, { encode: false });
 
@@ -315,44 +424,181 @@ module.exports.paymentVNPay = async (req, res) => {
 }
 
 module.exports.paymentVNPayResult = async (req, res) => {
-  let vnp_Params = req.query;
+  try {
+    let vnp_Params = { ...req.query };
 
-  let secureHash = vnp_Params['vnp_SecureHash'];
+    let secureHash = vnp_Params['vnp_SecureHash'];
 
-  delete vnp_Params['vnp_SecureHash'];
-  delete vnp_Params['vnp_SecureHashType'];
+    delete vnp_Params['vnp_SecureHash'];
+    delete vnp_Params['vnp_SecureHashType'];
 
-  vnp_Params = sortHelper.sortObject(vnp_Params);
+    vnp_Params = sortHelper.sortObject(vnp_Params);
 
-  let secretKey = process.env.VNPAY_SECRET;
+    let secretKey = process.env.VNPAY_SECRET;
 
-  let querystring = require('qs');
-  let signData = querystring.stringify(vnp_Params, { encode: false });
-  let crypto = require("crypto");     
-  let hmac = crypto.createHmac("sha512", secretKey);
-  let signed = hmac.update(new Buffer(signData, 'utf-8')).digest("hex");
-  
-  if(secureHash === signed){
-    if(vnp_Params["vnp_ResponseCode"] == "00" && vnp_Params["vnp_TransactionStatus"] == "00") {
-      const [ orderId, date ] = vnp_Params["vnp_TxnRef"].split("-");
+    let querystring = require('qs');
+    let signData = querystring.stringify(vnp_Params, { encode: false });
+    let hmac = crypto.createHmac("sha512", secretKey);
+    let signed = hmac.update(Buffer.from(signData, 'utf-8')).digest("hex");
+    
+    if(secureHash === signed){
+      if(vnp_Params["vnp_ResponseCode"] == "00" && vnp_Params["vnp_TransactionStatus"] == "00") {
+        const [ orderId ] = vnp_Params["vnp_TxnRef"].split("-");
 
-      const orderDetail = await Order.findOne({
-        _id: orderId,
-        deleted: false
-      });
+        const orderDetail = await Order.findOne({
+          _id: orderId,
+          deleted: false
+        });
 
-      await Order.updateOne({
-        _id: orderId,
-        deleted: false
-      }, {
-        paymentStatus: "paid"
-      })
+        if(!orderDetail) {
+          res.redirect("/");
+          return;
+        }
 
-      res.redirect(`${process.env.DOMAIN_WEBSITE}/order/success?orderId=${orderId}&phone=${orderDetail.phone}`);
-    } else {
-      res.render('success', {code: '97'})
+        await Order.updateOne({
+          _id: orderId,
+          deleted: false
+        }, {
+          paymentStatus: "paid"
+        })
+
+        res.redirect(`${process.env.DOMAIN_WEBSITE}/order/success?orderId=${orderId}&phone=${orderDetail.phone}`);
+      } else {
+        res.redirect("/");
+      }
+    } else{
+      res.redirect("/");
     }
-  } else{
-    res.render('success', {code: '97'})
+  } catch (error) {
+    res.redirect("/");
+  }
+}
+
+module.exports.paymentMoMo = async (req, res) => {
+  try {
+    const orderId = req.query.orderId;
+
+    const orderDetail = await Order.findOne({
+      _id: orderId,
+      paymentStatus: "unpaid",
+      deleted: false
+    });
+
+    if(!orderDetail) {
+      res.redirect("/");
+      return;
+    }
+
+    const partnerCode = process.env.MOMO_PARTNER_CODE || "MOMO";
+    const accessKey = process.env.MOMO_ACCESS_KEY || "F8BBA842ECF85";
+    const secretKey = process.env.MOMO_SECRET_KEY || "K951B6PE1waDMi640xX08PD3vg6EkVlz";
+    const endpoint = process.env.MOMO_ENDPOINT || "https://test-payment.momo.vn/v2/gateway/api/create";
+
+    const requestId = `${partnerCode}${Date.now()}`;
+    const orderIdMoMo = `${orderDetail.id}-${Date.now()}`;
+    const orderInfo = `Thanh toán đơn hàng ${orderDetail.orderCode}`;
+    const redirectUrl = `${process.env.DOMAIN_WEBSITE}/order/success?orderId=${orderDetail.id}&phone=${orderDetail.phone}`;
+    const ipnUrl = `${process.env.DOMAIN_WEBSITE}/order/payment-momo-result`;
+    const amount = String(orderDetail.total);
+    const requestType = "captureWallet";
+    const extraData = Buffer.from(JSON.stringify({
+      orderId: orderDetail.id,
+      phone: orderDetail.phone
+    })).toString("base64");
+
+    const rawSignature = `accessKey=${accessKey}&amount=${amount}&extraData=${extraData}&ipnUrl=${ipnUrl}&orderId=${orderIdMoMo}&orderInfo=${orderInfo}&partnerCode=${partnerCode}&redirectUrl=${redirectUrl}&requestId=${requestId}&requestType=${requestType}`;
+
+    const signature = crypto
+      .createHmac("sha256", secretKey)
+      .update(rawSignature)
+      .digest("hex");
+
+    const requestBody = {
+      partnerCode: partnerCode,
+      accessKey: accessKey,
+      requestId: requestId,
+      amount: amount,
+      orderId: orderIdMoMo,
+      orderInfo: orderInfo,
+      redirectUrl: redirectUrl,
+      ipnUrl: ipnUrl,
+      extraData: extraData,
+      requestType: requestType,
+      signature: signature,
+      lang: "vi"
+    };
+
+    const response = await axios.post(endpoint, requestBody, {
+      headers: {
+        "Content-Type": "application/json"
+      }
+    });
+
+    if(response.data && response.data.resultCode == 0 && response.data.payUrl) {
+      res.redirect(response.data.payUrl);
+    } else {
+      res.redirect("/");
+    }
+  } catch (error) {
+    console.log(error);
+    res.redirect("/");
+  }
+}
+
+module.exports.paymentMoMoResultPost = async (req, res) => {
+  try {
+    const accessKey = process.env.MOMO_ACCESS_KEY || "F8BBA842ECF85";
+    const secretKey = process.env.MOMO_SECRET_KEY || "K951B6PE1waDMi640xX08PD3vg6EkVlz";
+
+    const {
+      amount,
+      extraData,
+      message,
+      orderId,
+      orderInfo,
+      orderType,
+      partnerCode,
+      payType,
+      requestId,
+      responseTime,
+      resultCode,
+      transId,
+      signature
+    } = req.body;
+
+    const rawSignature = `accessKey=${accessKey}&amount=${amount}&extraData=${extraData}&message=${message}&orderId=${orderId}&orderInfo=${orderInfo}&orderType=${orderType}&partnerCode=${partnerCode}&payType=${payType}&requestId=${requestId}&responseTime=${responseTime}&resultCode=${resultCode}&transId=${transId}`;
+
+    const expectedSignature = crypto
+      .createHmac("sha256", secretKey)
+      .update(rawSignature)
+      .digest("hex");
+
+    if(signature === expectedSignature && resultCode == 0) {
+      let realOrderId = orderId ? orderId.split("-")[0] : "";
+      if(extraData) {
+        try {
+          const decoded = JSON.parse(Buffer.from(extraData, "base64").toString("utf-8"));
+          if(decoded.orderId) {
+            realOrderId = decoded.orderId;
+          }
+        } catch (e) {}
+      }
+
+      if(realOrderId) {
+        await Order.updateOne({
+          _id: realOrderId,
+          deleted: false
+        }, {
+          paymentStatus: "paid"
+        });
+      }
+    }
+
+    res.status(204).send();
+  } catch (error) {
+    res.status(500).json({
+      code: "error",
+      message: error.message
+    });
   }
 }

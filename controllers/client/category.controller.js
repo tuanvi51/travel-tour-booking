@@ -59,13 +59,52 @@ module.exports.list = async (req, res) => {
       status: "active"
     };
 
+    // Sắp xếp
+    const sort = {};
+    const sortKey = req.query.sort || "";
+    switch (sortKey) {
+      case "price-asc":
+        sort.priceNewAdult = "asc";
+        break;
+      case "price-desc":
+        sort.priceNewAdult = "desc";
+        break;
+      case "views-desc":
+        sort.views = "desc";
+        break;
+      default:
+        sort.position = "desc";
+        break;
+    }
+    // Hết Sắp xếp
+
+    // Phân trang
+    const limitItems = 6;
+    let page = 1;
+    if(req.query.page) {
+      const currentPage = parseInt(req.query.page);
+      if(currentPage > 0) {
+        page = currentPage;
+      }
+    }
     const totalTour = await Tour.countDocuments(find);
+    const totalPage = Math.ceil(totalTour/limitItems);
+    if(page > totalPage && totalPage > 0) {
+      page = totalPage;
+    }
+    const skip = (page - 1) * limitItems;
+    const pagination = {
+      currentPage: page,
+      totalPage: totalPage,
+      totalRecord: totalTour
+    };
+    // Hết Phân trang
 
     const tourList = await Tour
       .find(find)
-      .sort({
-        position: "desc"
-      })
+      .sort(sort)
+      .limit(limitItems)
+      .skip(skip);
 
     for(const item of tourList) {
       item.departureDateFormat = moment(item.departureDate).format("DD/MM/YYYY");
@@ -82,7 +121,9 @@ module.exports.list = async (req, res) => {
       category: category,
       tourList: tourList,
       totalTour: totalTour,
-      cityList: cityList
+      cityList: cityList,
+      pagination: pagination,
+      sortKey: sortKey
     });
   } else {
     res.redirect("/");

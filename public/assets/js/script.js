@@ -320,18 +320,67 @@ if (emailForm) {
 // End Email Form
 
 // Coupon Form
+let appliedCoupon = {
+    code: "",
+    discount: 0
+};
+
 const couponForm = document.querySelector("#coupon-form");
 if (couponForm) {
     const validation = new JustValidate('#coupon-form');
 
     validation
+        .addField('#coupon-input', [
+            {
+                rule: 'required',
+                errorMessage: 'Vui lòng nhập mã giảm giá!'
+            }
+        ])
         .onSuccess((event) => {
-            const coupon = event.target.coupon.value;
-            console.log(coupon);
+            const coupon = event.target.coupon.value.trim();
+            const cartSubTotalElement = document.querySelector("[cart-sub-total]");
+            const subTotal = cartSubTotalElement ? parseInt(cartSubTotalElement.innerHTML.replace(/\./g, "")) || 0 : 0;
+
+            fetch(`/coupon/check`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    code: coupon,
+                    subTotal: subTotal
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code == "error") {
+                        appliedCoupon = { code: "", discount: 0 };
+                        alert(data.message);
+                    }
+
+                    if (data.code == "success") {
+                        appliedCoupon = {
+                            code: data.couponCode,
+                            discount: data.discount
+                        };
+                        alert(data.message);
+                    }
+
+                    const cartDiscount = document.querySelector("[cart-discount]");
+                    if (cartDiscount) {
+                        cartDiscount.innerHTML = appliedCoupon.discount.toLocaleString("vi-VN");
+                    }
+
+                    const cartTotal = document.querySelector("[cart-total]");
+                    if (cartTotal) {
+                        const total = Math.max(0, subTotal - appliedCoupon.discount);
+                        cartTotal.innerHTML = total.toLocaleString("vi-VN");
+                    }
+                })
         })
         ;
 }
-// End Email Form
+// End Coupon Form
 
 // Order Form
 const orderForm = document.querySelector("#order-form");
@@ -393,6 +442,7 @@ if (orderForm) {
                     phone: phone,
                     note: note,
                     paymentMethod: method,
+                    couponCode: appliedCoupon.code,
                     items: cart
                 };
 
@@ -428,6 +478,10 @@ if (orderForm) {
                                 case "vnpay":
                                     // Chuyển hướng sang trang thanh toán bằng VNPay
                                     window.location.href = `/order/payment-vnpay?orderId=${data.orderId}`;
+                                    break;
+                                case "momo":
+                                    // Chuyển hướng sang trang thanh toán bằng Ví MoMo
+                                    window.location.href = `/order/payment-momo?orderId=${data.orderId}`;
                                     break;
                             }
                         }
@@ -486,7 +540,7 @@ if (boxFilter) {
     buttonApply.addEventListener("click", () => {
         filterList.forEach(name => {
             const value = boxFilter.querySelector(`[name="${name}"]`).value;
-            if (value) {
+            if (value && !(name.startsWith("stock") && parseInt(value) <= 0)) {
                 url.searchParams.set(name, value);
             } else {
                 url.searchParams.delete(name);
@@ -497,6 +551,45 @@ if (boxFilter) {
     })
 }
 // End Box Filter
+
+// Button Sort
+const listButtonSort = document.querySelectorAll("[button-sort]");
+if (listButtonSort.length > 0) {
+    const url = new URL(window.location.href);
+
+    listButtonSort.forEach(button => {
+        button.addEventListener("click", () => {
+            const sortKey = button.getAttribute("button-sort");
+            if (sortKey && sortKey != "hot") {
+                url.searchParams.set("sort", sortKey);
+            } else {
+                url.searchParams.delete("sort");
+            }
+            url.searchParams.delete("page");
+            window.location.href = url.href;
+        })
+    })
+}
+// End Button Sort
+
+// Button Pagination
+const listButtonPagination = document.querySelectorAll("[button-pagination]");
+if (listButtonPagination.length > 0) {
+    const url = new URL(window.location.href);
+
+    listButtonPagination.forEach(button => {
+        button.addEventListener("click", () => {
+            const page = button.getAttribute("button-pagination");
+            if (page) {
+                url.searchParams.set("page", page);
+            } else {
+                url.searchParams.delete("page");
+            }
+            window.location.href = url.href;
+        })
+    })
+}
+// End Button Pagination
 
 // Form Search
 const formSearch = document.querySelector("[form-search]");
@@ -558,10 +651,19 @@ if (boxTourDetail) {
     const inputStockBaby = document.querySelector("[input-stock-baby]");
 
     // Bước 3
+    const clampQuantity = (input) => {
+        let val = parseInt(input.value) || 0;
+        const max = parseInt(input.getAttribute("max"));
+        if (val < 0) val = 0;
+        if (!isNaN(max) && val > max) val = max;
+        input.value = val;
+        return val;
+    }
+
     const drawBoxDetail = () => {
-        const quantityAdult = parseInt(inputStockAdult.value);
-        const quantityChildren = parseInt(inputStockChildren.value);
-        const quantityBaby = parseInt(inputStockBaby.value);
+        const quantityAdult = clampQuantity(inputStockAdult);
+        const quantityChildren = clampQuantity(inputStockChildren);
+        const quantityBaby = clampQuantity(inputStockBaby);
 
         const stockAdult = document.querySelector("[stock-adult]");
         const stockChildren = document.querySelector("[stock-children]");
@@ -588,10 +690,11 @@ if (boxTourDetail) {
     const buttonAddToCart = boxTourDetail.querySelector(".inner-button-add-cart");
     buttonAddToCart.addEventListener("click", () => {
         const tourId = buttonAddToCart.getAttribute("tour-id");
-        const quantityAdult = parseInt(inputStockAdult.value);
-        const quantityChildren = parseInt(inputStockChildren.value);
-        const quantityBaby = parseInt(inputStockBaby.value);
-        const locationFrom = boxTourDetail.querySelector("[location-from]").value;
+        const quantityAdult = clampQuantity(inputStockAdult);
+        const quantityChildren = clampQuantity(inputStockChildren);
+        const quantityBaby = clampQuantity(inputStockBaby);
+        const locationFromInput = boxTourDetail.querySelector("[location-from]");
+        const locationFrom = locationFromInput ? locationFromInput.value : "";
 
         if (quantityAdult > 0 || quantityChildren > 0 || quantityBaby > 0) {
             const cartItem = {
@@ -691,6 +794,7 @@ const drawCart = () => {
                     <input 
                       value="${item.quantityAdult}" 
                       min="0" 
+                      max="${item.stockAdult || 0}"
                       type="number"
                       input-quantity="quantityAdult"
                       tour-id="${item.tourId}"
@@ -710,6 +814,7 @@ const drawCart = () => {
                     <input 
                       value="${item.quantityChildren}" 
                       min="0" 
+                      max="${item.stockChildren || 0}"
                       type="number"
                       input-quantity="quantityChildren"
                       tour-id="${item.tourId}"
@@ -729,6 +834,7 @@ const drawCart = () => {
                     <input 
                       value="${item.quantityBaby}" 
                       min="0" 
+                      max="${item.stockBaby || 0}"
                       type="number"
                       input-quantity="quantityBaby"
                       tour-id="${item.tourId}"
@@ -748,7 +854,11 @@ const drawCart = () => {
         `);
 
                 const cartList = document.querySelector("[cart-list]");
-                cartList.innerHTML = htmlCart.join("");
+                if (data.cart.length > 0) {
+                    cartList.innerHTML = htmlCart.join("");
+                } else {
+                    cartList.innerHTML = `<p style="text-align: center; padding: 20px 0;">Giỏ hàng của bạn đang trống.</p>`;
+                }
                 // Hết Hiển thị các item
 
                 // Cập nhật lại giỏ hàng
@@ -764,11 +874,16 @@ const drawCart = () => {
                         return sum;
                     }
                 }, 0);
-                const discount = 0;
-                const totalPrice = subTotalPrice - discount;
+                const discount = Math.min(appliedCoupon.discount, subTotalPrice);
+                const totalPrice = Math.max(0, subTotalPrice - discount);
 
                 const cartSubTotal = document.querySelector("[cart-sub-total]");
                 cartSubTotal.innerHTML = subTotalPrice.toLocaleString("vi-VN");
+
+                const cartDiscount = document.querySelector("[cart-discount]");
+                if (cartDiscount) {
+                    cartDiscount.innerHTML = discount.toLocaleString("vi-VN");
+                }
 
                 const cartTotal = document.querySelector("[cart-total]");
                 cartTotal.innerHTML = totalPrice.toLocaleString("vi-VN");
@@ -780,7 +895,10 @@ const drawCart = () => {
                     input.addEventListener("change", () => {
                         const tourId = input.getAttribute("tour-id");
                         const name = input.getAttribute("input-quantity");
-                        const quantity = parseInt(input.value);
+                        let quantity = parseInt(input.value) || 0;
+                        const max = parseInt(input.getAttribute("max"));
+                        if (quantity < 0) quantity = 0;
+                        if (!isNaN(max) && quantity > max) quantity = max;
 
                         const cart = JSON.parse(localStorage.getItem("cart"));
                         const itemUpdate = cart.find(item => item.tourId == tourId);

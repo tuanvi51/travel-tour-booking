@@ -6,8 +6,21 @@ block main
   // Section 4
   .section-4(style="padding-top: 60px;")
     .container
-      h2.box-title Kết quả tìm kiếm
-      .inner-wrap
-        each item in tourList
-          +product-item(item)
+      h2.box-title Kết quả tìm kiếm (#{totalTour} tour)
+      if (tourList.length > 0)
+        .inner-wrap
+          each item in tourList
+            +product-item(item)
+        if (pagination.totalPage > 1)
+          .box-pagination(style="margin-top: 30px;")
+            if (pagination.currentPage > 1)
+              button(button-pagination=(pagination.currentPage - 1))
+                i.fa-solid.fa-angles-left
+            - for (let i = 1; i <= pagination.totalPage; i++)
+              button(button-pagination=i class=(pagination.currentPage == i ? "active" : "")) #{i}
+            if (pagination.currentPage < pagination.totalPage)
+              button(button-pagination=(pagination.currentPage + 1))
+                i.fa-solid.fa-angles-right
+      else
+        p(style="text-align: center; padding: 30px 0;") Không tìm thấy tour phù hợp với tiêu chí của bạn.
   // End Section 4

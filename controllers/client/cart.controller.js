@@ -9,37 +9,53 @@ module.exports.cart = async (req, res) => {
 }
 
 module.exports.detail = async (req, res) => {
-  const cart = req.body;
+  try {
+    const cart = Array.isArray(req.body) ? req.body : [];
+    const cartValid = [];
 
-  for(const item of cart) {
-    const tourInfo = await Tour.findOne({
-      _id: item.tourId,
-      status: "active",
-      deleted: false
-    });
+    for(const item of cart) {
+      if(!item.tourId) continue;
 
-    if(tourInfo) {
-      item.avatar = tourInfo.avatar;
-      item.name = tourInfo.name;
-      item.slug = tourInfo.slug;
-      item.departureDateFormat = moment(tourInfo.departureDate).format("DD/MM/YYYY");
-      item.priceNewAdult = tourInfo.priceNewAdult;
-      item.priceNewChildren = tourInfo.priceNewChildren;
-      item.priceNewBaby = tourInfo.priceNewBaby;
-
-      const city = await City.findOne({
-        _id: item.locationFrom
+      const tourInfo = await Tour.findOne({
+        _id: item.tourId,
+        status: "active",
+        deleted: false
       });
-      item.locationFromName = city.name;
-    } else {
-      // Nếu không lấy được tour thì xóa tour khỏi giỏ hàng
-      const indexItem = cart.findIndex(tour => tour.tourId == item.tourId);
-      cart.splice(indexItem, 1);
-    }
-  }
 
-  res.json({
-    code: "success",
-    cart: cart
-  })
+      if(tourInfo) {
+        item.avatar = tourInfo.avatar;
+        item.name = tourInfo.name;
+        item.slug = tourInfo.slug;
+        item.departureDateFormat = moment(tourInfo.departureDate).format("DD/MM/YYYY");
+        item.priceNewAdult = tourInfo.priceNewAdult;
+        item.priceNewChildren = tourInfo.priceNewChildren;
+        item.priceNewBaby = tourInfo.priceNewBaby;
+        item.stockAdult = tourInfo.stockAdult;
+        item.stockChildren = tourInfo.stockChildren;
+        item.stockBaby = tourInfo.stockBaby;
+
+        if(item.locationFrom) {
+          const city = await City.findOne({
+            _id: item.locationFrom
+          });
+          item.locationFromName = city ? city.name : "";
+        } else {
+          item.locationFromName = "";
+        }
+
+        cartValid.push(item);
+      }
+    }
+
+    res.json({
+      code: "success",
+      cart: cartValid
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Không thể tải giỏ hàng!",
+      cart: []
+    })
+  }
 }

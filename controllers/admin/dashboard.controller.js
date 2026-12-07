@@ -1,5 +1,7 @@
+const moment = require("moment");
 const AccountAdmin = require("../../models/account-admin.model");
 const Order = require("../../models/order.model");
+const variableConfig = require("../../config/variable");
 
 module.exports.dashboard = async (req, res) => {
   // Section 1
@@ -16,27 +18,67 @@ module.exports.dashboard = async (req, res) => {
 
   const orderList = await Order.find({
     deleted: false
-  })
+  }).sort({
+    createdAt: "desc"
+  });
 
   overview.totalOrder = orderList.length;
 
   overview.totalPrice = orderList.reduce((sum, item) => {
-    return sum + item.total;
+    if(item.status != "cancel") {
+      return sum + (item.total || 0);
+    }
+    return sum;
   }, 0);
   // End Section 1
 
+  // Section 3: Đơn hàng mới
+  const recentOrderList = orderList.slice(0, 5);
+  for (const orderDetail of recentOrderList) {
+    const paymentMethodInfo = variableConfig.paymentMethod.find(item => item.value == orderDetail.paymentMethod);
+    orderDetail.paymentMethodName = paymentMethodInfo ? paymentMethodInfo.label : "";
+
+    const paymentStatusInfo = variableConfig.paymentStatus.find(item => item.value == orderDetail.paymentStatus);
+    orderDetail.paymentStatusName = paymentStatusInfo ? paymentStatusInfo.label : "";
+
+    const statusInfo = variableConfig.orderStatus.find(item => item.value == orderDetail.status);
+    orderDetail.statusName = statusInfo ? statusInfo.label : "";
+
+    orderDetail.createdAtTime = moment(orderDetail.createdAt).format("HH:mm");
+    orderDetail.createdAtDate = moment(orderDetail.createdAt).format("DD/MM/YYYY");
+  }
+  // End Section 3
+
   res.render("admin/pages/dashboard", {
     pageTitle: "Tổng quan",
-    overview: overview
+    overview: overview,
+    recentOrderList: recentOrderList
   })
 }
 
 module.exports.revenueChartPost = async (req, res) => {
+  if(!req.permissions.includes("dashboard-view")) {
+    res.json({
+      code: "error",
+      message: "Không có quyền sử dụng tính năng này!"
+    });
+    return;
+  }
+
   const { currentMonth, currentYear, previousMonth, previousYear, arrayDay } = req.body;
+
+  if(!currentMonth || !currentYear || !previousMonth || !previousYear || !Array.isArray(arrayDay)) {
+    res.json({
+      code: "error",
+      message: "Dữ liệu lọc không hợp lệ!"
+    });
+    return;
+  }
 
   // Truy vấn tất cả đơn hàng trong tháng hiện tại
   const ordersCurrentMonth = await Order.find({
     deleted: false,
+    status: { $ne: "cancel" },
     createdAt: {
       $gte: new Date(currentYear, currentMonth - 1, 1),
       $lt: new Date(currentYear, currentMonth, 1)
@@ -46,6 +88,7 @@ module.exports.revenueChartPost = async (req, res) => {
   // Truy vấn tất cả đơn hàng trong tháng trước
   const ordersPreviousMonth = await Order.find({
     deleted: false,
+    status: { $ne: "cancel" },
     createdAt: {
       $gte: new Date(previousYear, previousMonth - 1, 1),
       $lt: new Date(previousYear, previousMonth, 1)
@@ -62,7 +105,7 @@ module.exports.revenueChartPost = async (req, res) => {
     for (const order of ordersCurrentMonth) {
       const orderDate = new Date(order.createdAt).getDate();
       if(day == orderDate) {
-        totalCurrent += order.total;
+        totalCurrent += (order.total || 0);
       }
     }
     dataMonthCurrent.push(totalCurrent);
@@ -72,7 +115,7 @@ module.exports.revenueChartPost = async (req, res) => {
     for (const order of ordersPreviousMonth) {
       const orderDate = new Date(order.createdAt).getDate();
       if(day == orderDate) {
-        totalPrevious += order.total;
+        totalPrevious += (order.total || 0);
       }
     }
     dataMonthPrevious.push(totalPrevious);

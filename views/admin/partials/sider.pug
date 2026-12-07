@@ -12,14 +12,19 @@ nav.sider
     if (permissions.includes("order-view"))
       li
         a(href=`/${pathAdmin}/order/list`) <i class="fa-solid fa-list-check"></i> Quản lý đơn hàng
+    if (permissions.includes("coupon-view"))
+      li
+        a(href=`/${pathAdmin}/coupon/list`) <i class="fa-solid fa-ticket"></i> Mã giảm giá
     li
       a(href=`/${pathAdmin}/user/list`) <i class="fa-solid fa-user"></i> Quản lý người dùng
-    li
-      a(href=`/${pathAdmin}/contact/list`) <i class="fa-solid fa-user-group"></i> Thông tin liên hệ
+    if (permissions.includes("contact-view"))
+      li
+        a(href=`/${pathAdmin}/contact/list`) <i class="fa-solid fa-user-group"></i> Thông tin liên hệ
   hr
   ul.inner-menu
-    li
-      a(href=`/${pathAdmin}/setting/list`) <i class="fa-solid fa-gear"></i> Cài đặt chung
+    if (permissions.includes("setting-view"))
+      li
+        a(href=`/${pathAdmin}/setting/list`) <i class="fa-solid fa-gear"></i> Cài đặt chung
     li
       a(href=`/${pathAdmin}/profile/edit`) <i class="fa-solid fa-user-gear"></i> Thông tin cá nhân
     li

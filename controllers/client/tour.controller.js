@@ -14,6 +14,13 @@ module.exports.detail = async (req, res) => {
   })
 
   if(tourDetail) {
+    // Tăng lượt xem tour
+    await Tour.updateOne({
+      _id: tourDetail.id
+    }, {
+      $inc: { views: 1 }
+    });
+
     // Breadcrumb
     const breadcrumb = {
       image: tourDetail.avatar,

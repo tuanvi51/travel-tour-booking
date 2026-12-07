@@ -33,11 +33,11 @@ header.header
       nav.inner-menu
         ul
           li
-            a.active(href="/") Trang chủ
+            a(href="/" class=(currentPath == "/" ? "active" : "")) Trang chủ
           each item in categoryList
             li
-              a(href=`/category/${item.slug}`) #{item.name}
-              if(item.children)
+              a(href=`/category/${item.slug}` class=(currentPath == `/category/${item.slug}` ? "active" : "")) #{item.name}
+              if(item.children && item.children.length > 0)
                 i.fa-solid.fa-caret-down
                 ul
                   each itemChild in item.children

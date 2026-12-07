@@ -1,0 +1,43 @@
+extends ../layouts/default.pug
+
+block main
+  if (permissions.includes("coupon-create"))
+    h1.box-title Tạo mã giảm giá
+
+    .section-8
+      form#coupon-create-form
+        .inner-group
+          label(class="inner-label" for="code") Mã giảm giá *
+          input(type="text" id="code" name="code" placeholder="Ví dụ: TOURMUAHE2026")
+        .inner-group
+          label(class="inner-label" for="name") Tên chương trình
+          input(type="text" id="name" name="name")
+        .inner-group
+          label(class="inner-label" for="type") Loại giảm giá
+          select(id="type" name="type")
+            option(value="percent") Theo phần trăm (%)
+            option(value="amount") Theo số tiền (VNĐ)
+        .inner-group
+          label(class="inner-label" for="value") Giá trị giảm *
+          input(type="number" id="value" name="value" min="1")
+        .inner-group
+          label(class="inner-label" for="maxDiscount") Giảm tối đa (VNĐ)
+          input(type="number" id="maxDiscount" name="maxDiscount" min="0" value="0")
+        .inner-group
+          label(class="inner-label" for="minOrderValue") Đơn tối thiểu (VNĐ)
+          input(type="number" id="minOrderValue" name="minOrderValue" min="0" value="0")
+        .inner-group
+          label(class="inner-label" for="quantity") Số lượt sử dụng
+          input(type="number" id="quantity" name="quantity" min="0" value="10")
+        .inner-group
+          label(class="inner-label" for="expireAt") Ngày hết hạn
+          input(type="date" id="expireAt" name="expireAt")
+        .inner-group
+          label(class="inner-label" for="status") Trạng thái
+          select(id="status" name="status")
+            option(value="active") Hoạt động
+            option(value="inactive") Tạm dừng
+        .inner-button.inner-two-col
+          button Tạo mới
+      .inner-back
+        a(href=`/${pathAdmin}/coupon/list`) Quay lại danh sách

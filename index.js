@@ -35,7 +35,12 @@ app.use(express.json());
 app.use(cookieParser("SFGWHSDSGSDSD"));
 
 // Nhúng Flash
-app.use(session({ cookie: { maxAge: 60000 } }));
+app.use(session({
+  secret: process.env.JWT_SECRET || "SFGWHSDSGSDSD",
+  resave: false,
+  saveUninitialized: false,
+  cookie: { maxAge: 60000 }
+}));
 app.use(flash());
 
 // Thiết lập đường dẫn

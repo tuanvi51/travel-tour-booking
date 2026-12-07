@@ -40,6 +40,7 @@ block main
                     .inner-label Người lớn:
                     input(
                       value="0" 
+                      min="0"
                       type="number"
                       name="stockAdult"
                       )
@@ -47,6 +48,7 @@ block main
                     .inner-label Trẻ em:
                     input(
                       value="0" 
+                      min="0"
                       type="number"
                       name="stockChildren"
                       )
@@ -54,6 +56,7 @@ block main
                     .inner-label Em bé:
                     input(
                       value="0" 
+                      min="0"
                       type="number"
                       name="stockBaby"
                       )
@@ -79,16 +82,16 @@ block main
             .inner-sort
               .inner-label Sắp xếp:
               .inner-list
-                button
+                button(button-sort="price-asc" class=(sortKey == "price-asc" ? "active" : ""))
                   | Giá tăng dần
                   i.fa-solid.fa-square-caret-up
-                button
+                button(button-sort="price-desc" class=(sortKey == "price-desc" ? "active" : ""))
                   | Giá giảm dần
                   i.fa-solid.fa-square-caret-down
-                button.active
+                button(button-sort="hot" class=(!sortKey || sortKey == "hot" ? "active" : ""))
                   | Khuyến Mại Hot
                   i.fa-solid.fa-tag
-                button
+                button(button-sort="views-desc" class=(sortKey == "views-desc" ? "active" : ""))
                   | Xem Nhiều
                   i.fa-solid.fa-eye
             .inner-count-record
@@ -103,14 +106,15 @@ block main
               +product-item(item)
               // End Product Item
           // Pagination
-          .box-pagination
-            button
-              i.fa-solid.fa-angles-left
-            button.active 1
-            button 2
-            button 3
-            button 4
-            button
-              i.fa-solid.fa-angles-right
+          if (pagination.totalPage > 1)
+            .box-pagination
+              if (pagination.currentPage > 1)
+                button(button-pagination=(pagination.currentPage - 1))
+                  i.fa-solid.fa-angles-left
+              - for (let i = 1; i <= pagination.totalPage; i++)
+                button(button-pagination=i class=(pagination.currentPage == i ? "active" : "")) #{i}
+              if (pagination.currentPage < pagination.totalPage)
+                button(button-pagination=(pagination.currentPage + 1))
+                  i.fa-solid.fa-angles-right
           // End Pagination
   // End Section 9

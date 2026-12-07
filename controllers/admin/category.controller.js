@@ -61,7 +61,7 @@ module.exports.list = async (req, res) => {
   }
   const totalRecord = await Category.countDocuments(find);
   const totalPage = Math.ceil(totalRecord/limitItems);
-  if(page > totalPage) {
+  if(page > totalPage && totalPage > 0) {
     page = totalPage;
   }
   const skip = (page - 1) * limitItems;
@@ -85,14 +85,18 @@ module.exports.list = async (req, res) => {
       const infoAccountCreated = await AccountAdmin.findOne({
         _id: item.createdBy
       })
-      item.createdByFullName = infoAccountCreated.fullName;
+      if(infoAccountCreated) {
+        item.createdByFullName = infoAccountCreated.fullName;
+      }
     }
 
     if(item.updatedBy) {
       const infoAccountUpdated = await AccountAdmin.findOne({
         _id: item.updatedBy
       })
-      item.updatedByFullName = infoAccountUpdated.fullName;
+      if(infoAccountUpdated) {
+        item.updatedByFullName = infoAccountUpdated.fullName;
+      }
     }
 
     item.createdAtFormat = moment(item.createdAt).format("HH:mm - DD/MM/YYYY");
@@ -127,6 +131,14 @@ module.exports.create = async (req, res) => {
 }
 
 module.exports.createPost = async (req, res) => {
+  if(!req.permissions.includes("category-create")) {
+    res.json({
+      code: "error",
+      message: "Không có quyền sử dụng tính năng này!"
+    })
+    return;
+  }
+
   if(req.body.position) {
     req.body.position = parseInt(req.body.position);
   } else {
@@ -161,6 +173,11 @@ module.exports.edit = async (req, res) => {
       _id: id,
       deleted: false
     })
+
+    if(!categoryDetail) {
+      res.redirect(`/${pathAdmin}/category/list`);
+      return;
+    }
   
     res.render("admin/pages/category-edit", {
       pageTitle: "Chỉnh sửa danh mục",
@@ -173,6 +190,14 @@ module.exports.edit = async (req, res) => {
 }
 
 module.exports.editPatch = async (req, res) => {
+  if(!req.permissions.includes("category-edit")) {
+    res.json({
+      code: "error",
+      message: "Không có quyền sử dụng tính năng này!"
+    })
+    return;
+  }
+
   try {
     const id = req.params.id;
 
@@ -209,6 +234,14 @@ module.exports.editPatch = async (req, res) => {
 }
 
 module.exports.deletePatch = async (req, res) => {
+  if(!req.permissions.includes("category-delete")) {
+    res.json({
+      code: "error",
+      message: "Không có quyền sử dụng tính năng này!"
+    })
+    return;
+  }
+
   try {
     const id = req.params.id;
     
@@ -240,6 +273,13 @@ module.exports.changeMultiPatch = async (req, res) => {
     switch (option) {
       case "active":
       case "inactive":
+        if(!req.permissions.includes("category-edit")) {
+          res.json({
+            code: "error",
+            message: "Không có quyền sử dụng tính năng này!"
+          })
+          return;
+        }
         await Category.updateMany({
           _id: { $in: ids }
         }, {
@@ -248,6 +288,13 @@ module.exports.changeMultiPatch = async (req, res) => {
         req.flash("success", "Đổi trạng thái thành công!");
         break;
       case "delete":
+        if(!req.permissions.includes("category-delete")) {
+          res.json({
+            code: "error",
+            message: "Không có quyền sử dụng tính năng này!"
+          })
+          return;
+        }
         await Category.updateMany({
           _id: { $in: ids }
         }, {
@@ -265,7 +312,182 @@ module.exports.changeMultiPatch = async (req, res) => {
   } catch (error) {
     res.json({
       code: "error",
-      message: "Id không tồn tại trong hệ thông!"
+      message: "Id không tồn tại trong hệ thống!"
+    })
+  }
+}
+
+module.exports.trash = async (req, res) => {
+  const find = {
+    deleted: true
+  };
+
+  // Tìm kiếm
+  if(req.query.keyword) {
+    const keyword = slugify(req.query.keyword, {
+      lower: true
+    });
+    const keywordRegex = new RegExp(keyword);
+    find.slug = keywordRegex;
+  }
+  // Hết Tìm kiếm
+
+  // Phân trang
+  const limitItems = 3;
+  let page = 1;
+  if(req.query.page) {
+    const currentPage = parseInt(req.query.page);
+    if(currentPage > 0) {
+      page = currentPage;
+    }
+  }
+  const totalRecord = await Category.countDocuments(find);
+  const totalPage = Math.ceil(totalRecord/limitItems);
+  if(page > totalPage && totalPage > 0) {
+    page = totalPage;
+  }
+  const skip = (page - 1) * limitItems;
+  const pagination = {
+    skip: skip,
+    totalRecord: totalRecord,
+    totalPage: totalPage
+  };
+  // Hết Phân trang
+
+  const categoryList = await Category
+    .find(find)
+    .sort({
+      deletedAt: "desc"
+    })
+    .limit(limitItems)
+    .skip(skip);
+
+  for (const item of categoryList) {
+    if(item.createdBy) {
+      const infoAccountCreated = await AccountAdmin.findOne({
+        _id: item.createdBy
+      })
+      if(infoAccountCreated) {
+        item.createdByFullName = infoAccountCreated.fullName;
+      }
+    }
+
+    if(item.deletedBy) {
+      const infoAccountDeleted = await AccountAdmin.findOne({
+        _id: item.deletedBy
+      })
+      if(infoAccountDeleted) {
+        item.deletedByFullName = infoAccountDeleted.fullName;
+      }
+    }
+
+    item.createdAtFormat = moment(item.createdAt).format("HH:mm - DD/MM/YYYY");
+    item.deletedAtFormat = moment(item.deletedAt).format("HH:mm - DD/MM/YYYY");
+  }
+
+  res.render("admin/pages/category-trash", {
+    pageTitle: "Thùng rác danh mục",
+    categoryList: categoryList,
+    pagination: pagination
+  })
+}
+
+module.exports.undoPatch = async (req, res) => {
+  if(!req.permissions.includes("category-trash")) {
+    res.json({
+      code: "error",
+      message: "Không có quyền sử dụng tính năng này!"
+    })
+    return;
+  }
+
+  try {
+    const id = req.params.id;
+
+    await Category.updateOne({
+      _id: id
+    }, {
+      deleted: false
+    })
+
+    req.flash("success", "Khôi phục danh mục thành công!");
+
+    res.json({
+      code: "success"
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Id không hợp lệ!"
+    })
+  }
+}
+
+module.exports.deleteDestroyPatch = async (req, res) => {
+  if(!req.permissions.includes("category-trash")) {
+    res.json({
+      code: "error",
+      message: "Không có quyền sử dụng tính năng này!"
+    })
+    return;
+  }
+
+  try {
+    const id = req.params.id;
+
+    await Category.deleteOne({
+      _id: id
+    })
+
+    req.flash("success", "Đã xóa vĩnh viễn danh mục thành công!");
+
+    res.json({
+      code: "success"
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Id không hợp lệ!"
+    })
+  }
+}
+
+module.exports.trashChangeMultiPatch = async (req, res) => {
+  if(!req.permissions.includes("category-trash")) {
+    res.json({
+      code: "error",
+      message: "Không có quyền sử dụng tính năng này!"
+    })
+    return;
+  }
+
+  try {
+    const { option, ids } = req.body;
+
+    switch (option) {
+      case "undo":
+        await Category.updateMany({
+          _id: { $in: ids }
+        }, {
+          deleted: false
+        });
+        req.flash("success", "Khôi phục thành công!");
+        break;
+      case "delete-destroy":
+        await Category.deleteMany({
+          _id: { $in: ids }
+        });
+        req.flash("success", "Xóa vĩnh viễn thành công!");
+        break;
+    }
+
+    res.json({
+      code: "success"
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Id không tồn tại trong hệ thống!"
     })
   }
 }

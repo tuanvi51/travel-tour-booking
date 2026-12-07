@@ -25,6 +25,10 @@ const schema = new mongoose.Schema(
         information: String,
         schedules: Array,
         images: Array,
+        views: {
+            type: Number,
+            default: 0
+        },
         createdBy: String,
         updatedBy: String,
         slug: {

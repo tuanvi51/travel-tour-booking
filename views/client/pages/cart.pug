@@ -21,13 +21,16 @@ block main
             button(type="submit") Dùng Mã
         .inner-list-price
           .inner-item
-            .inner-label Tạm tình:
+            .inner-label Tạm tính:
             .inner-price
               span(cart-sub-total) 0
               span đ
           .inner-item
             .inner-label Giảm:
-            .inner-price -0đ
+            .inner-price
+              span -
+              span(cart-discount) 0
+              span đ
           .inner-item
             .inner-label Thanh toán:
             .inner-price-highlight

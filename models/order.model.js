@@ -12,6 +12,7 @@ const schema = new mongoose.Schema(
       type: Number,
       default: 0
     },
+    couponCode: String,
     total: Number,
     paymentMethod: String,
     paymentStatus: String,

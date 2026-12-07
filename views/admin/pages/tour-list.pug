@@ -1,4 +1,5 @@
 extends ../layouts/default.pug
+include ../mixins/options.pug
 
 block main
   if (permissions.includes("tour-view"))
@@ -10,52 +11,54 @@ block main
         .inner-item.inner-label
           <i class="fa-solid fa-filter"></i> Bộ lọc
         .inner-item
-          select
+          select(filter-status)
             option(value="") Trạng thái
-            option(value="") Hoạt động
-            option(value="") Tạm dừng
+            option(value="active") Hoạt động
+            option(value="inactive") Tạm dừng
         .inner-item
-          select
+          select(filter-created-by)
             option(value="") Người tạo
-            option(value="") Lê Văn A
-            option(value="") Lê Văn B
+            each item in accountAdminList
+              option(value=item.id) #{item.fullName}
         .inner-item.inner-date
-          input(type="date")
+          input(type="date" filter-start-date)
           span -
-          input(type="date")
+          input(type="date" filter-end-date)
         .inner-item
-          select
+          select(filter-category)
             option(value="") Danh mục
-            option(value="") Danh mục 1
-            option(value="") Danh mục 2
+            +options(categoryList, 0)
         .inner-item
-          select
+          select(filter-price)
             option(value="") Mức giá
-            option(value="") Dưới 2tr
-            option(value="") 2tr đến 4tr
-            option(value="") 4tr đến 8tr
-            option(value="") Trên 8tr
-        .inner-item.inner-reset
+            option(value="0-2000000") Dưới 2tr
+            option(value="2000000-4000000") 2tr đến 4tr
+            option(value="4000000-8000000") 4tr đến 8tr
+            option(value="8000000-999999999") Trên 8tr
+        .inner-item.inner-reset(filter-reset)
           <i class="fa-solid fa-rotate-left"></i> Xóa bộ lọc
     //- End Section 4
 
     //- Section 5
     .section-5
       .inner-wrap
-        .inner-change-status
+        .inner-change-status(
+          change-multi
+          data-api=`/${pathAdmin}/tour/change-multi`
+        )
           .inner-item
             select
               option(value="") -- Hành động --
               if (permissions.includes("tour-edit"))
-                option(value="") Hoạt động
-                option(value="") Dừng hoạt động
+                option(value="active") Hoạt động
+                option(value="inactive") Dừng hoạt động
               if (permissions.includes("tour-delete"))
-                option(value="") Xóa
+                option(value="delete") Xóa
           .inner-item
             button Áp dụng
         .inner-search
           <i class="fa-solid fa-magnifying-glass"></i>
-          input(type="text" placeholder="Tìm kiếm")
+          input(type="text" placeholder="Tìm kiếm" search)
         if (permissions.includes("tour-create"))
           .inner-button-create
             a(href=`/${pathAdmin}/tour/create`) + Tạo mới
@@ -71,7 +74,7 @@ block main
           thead
             tr
               th(class="inner-center")
-                input(type="checkbox" class="inner-check")
+                input(type="checkbox" class="inner-check" check-all)
               th Tên tour
               th Ảnh đại diện
               th(style="width: 130px") Giá
@@ -85,7 +88,7 @@ block main
             each item in tourList
               tr
                 td(class="inner-center")
-                  input(type="checkbox" class="inner-check")
+                  input(type="checkbox" class="inner-check" check-item=item.id)
                 td #{item.name}
                 td
                   img(src=item.avatar class="inner-avatar")
@@ -126,9 +129,8 @@ block main
 
     //- Section 7
     .section-7
-      span(class="inner-label") Hiển thị 1 - 9 của 78
-      select(class="inner-pagination")
-        option Trang 1
-        option Trang 2
-        option Trang 3
+      span(class="inner-label") Hiển thị #{pagination.totalRecord > 0 ? pagination.skip + 1 : 0} - #{pagination.skip + tourList.length} của #{pagination.totalRecord}
+      select(class="inner-pagination" pagination)
+        - for (let i = 1; i <= pagination.totalPage; i++)
+          option(value=i) Trang #{i}
     //- End Section 7

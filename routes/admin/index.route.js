@@ -9,12 +9,17 @@ const contactRoutes = require("./contact.route");
 const settingRoutes = require("./setting.route");
 const profileRoutes = require("./profile.route");
 const uploadRoutes = require("./upload.route");
+const couponRoutes = require("./coupon.route");
 
 const authMiddleware = require("../../middlewares/admin/auth.middleware");
 
 router.use((req, res, next) => {
   res.setHeader('Cache-Control', 'no-store')
   next();
+})
+
+router.get('/', authMiddleware.verifyToken, (req, res) => {
+  res.redirect(`/${pathAdmin}/dashboard`);
 })
 
 router.use('/account', accountRoutes)
@@ -27,8 +32,9 @@ router.use('/contact', authMiddleware.verifyToken, contactRoutes)
 router.use('/setting', authMiddleware.verifyToken, settingRoutes)
 router.use('/profile', authMiddleware.verifyToken, profileRoutes)
 router.use('/upload', authMiddleware.verifyToken, uploadRoutes)
+router.use('/coupon', authMiddleware.verifyToken, couponRoutes)
 
-router.get('*', authMiddleware.verifyToken, (req, res) => {
+router.get('/{*splat}', authMiddleware.verifyToken, (req, res) => {
   res.render("admin/pages/error-404", {
     pageTitle: "404 Not Found"
   })

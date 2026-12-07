@@ -17,7 +17,8 @@ module.exports.verifyToken = async (req, res, next) => {
     const existAccount = await AccountAdmin.findOne({
       _id: id,
       email: email,
-      status: "active"
+      status: "active",
+      deleted: false
     })
 
     if (!existAccount) {
@@ -26,19 +27,24 @@ module.exports.verifyToken = async (req, res, next) => {
       return;
     }
 
-    const role = await Role.findOne({
-      _id: existAccount.role
-    })
+    let role = null;
+    if (existAccount.role) {
+      role = await Role.findOne({
+        _id: existAccount.role,
+        deleted: false
+      })
+    }
 
-    existAccount.roleName = role.name;
+    existAccount.roleName = role ? role.name : "";
+    const permissions = role ? role.permissions : [];
 
     req.account = existAccount;
 
-    req.permissions = role.permissions;
+    req.permissions = permissions;
 
     res.locals.account = existAccount;
 
-    res.locals.permissions = role.permissions;
+    res.locals.permissions = permissions;
 
     next();
   } catch (error) {

@@ -59,4 +59,68 @@ module.exports.permissionList = [
     label: "Thùng rác đơn hàng",
     value: "order-trash"
   },
+  {
+    label: "Xem thông tin liên hệ",
+    value: "contact-view"
+  },
+  {
+    label: "Xóa thông tin liên hệ",
+    value: "contact-delete"
+  },
+  {
+    label: "Xem mã giảm giá",
+    value: "coupon-view"
+  },
+  {
+    label: "Tạo mã giảm giá",
+    value: "coupon-create"
+  },
+  {
+    label: "Sửa mã giảm giá",
+    value: "coupon-edit"
+  },
+  {
+    label: "Xóa mã giảm giá",
+    value: "coupon-delete"
+  },
+  {
+    label: "Xem cài đặt chung",
+    value: "setting-view"
+  },
+  {
+    label: "Cập nhật thông tin website",
+    value: "setting-website-info"
+  },
+  {
+    label: "Xem tài khoản quản trị",
+    value: "setting-account-admin-view"
+  },
+  {
+    label: "Tạo tài khoản quản trị",
+    value: "setting-account-admin-create"
+  },
+  {
+    label: "Sửa tài khoản quản trị",
+    value: "setting-account-admin-edit"
+  },
+  {
+    label: "Xóa tài khoản quản trị",
+    value: "setting-account-admin-delete"
+  },
+  {
+    label: "Xem nhóm quyền",
+    value: "setting-role-view"
+  },
+  {
+    label: "Tạo nhóm quyền",
+    value: "setting-role-create"
+  },
+  {
+    label: "Sửa nhóm quyền",
+    value: "setting-role-edit"
+  },
+  {
+    label: "Xóa nhóm quyền",
+    value: "setting-role-delete"
+  },
 ];

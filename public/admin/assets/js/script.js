@@ -238,10 +238,18 @@ if(revenueChart) {
   drawChart(now);
 
   const inputMonth = document.querySelector(".section-2 input[type='month']");
-  inputMonth.addEventListener("change", () => {
-    const value = inputMonth.value;
-    drawChart(new Date(value));
-  })
+  if(inputMonth) {
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    inputMonth.value = `${year}-${month}`;
+
+    inputMonth.addEventListener("change", () => {
+      const value = inputMonth.value;
+      if(value) {
+        drawChart(new Date(value));
+      }
+    })
+  }
 }
 // Hết Biểu đồ doanh thu
 
@@ -1401,6 +1409,121 @@ if(filterEndDate) {
 }
 // End Filter End Date
 
+// Filter Category
+const filterCategory = document.querySelector("[filter-category]");
+if(filterCategory) {
+  const url = new URL(window.location.href);
+
+  filterCategory.addEventListener("change", () => {
+    const value = filterCategory.value;
+    if(value) {
+      url.searchParams.set("category", value);
+    } else {
+      url.searchParams.delete("category");
+    }
+
+    window.location.href = url.href;
+  })
+
+  const valueCurrent = url.searchParams.get("category");
+  if(valueCurrent) {
+    filterCategory.value = valueCurrent;
+  }
+}
+// End Filter Category
+
+// Filter Price
+const filterPrice = document.querySelector("[filter-price]");
+if(filterPrice) {
+  const url = new URL(window.location.href);
+
+  filterPrice.addEventListener("change", () => {
+    const value = filterPrice.value;
+    if(value) {
+      url.searchParams.set("price", value);
+    } else {
+      url.searchParams.delete("price");
+    }
+
+    window.location.href = url.href;
+  })
+
+  const valueCurrent = url.searchParams.get("price");
+  if(valueCurrent) {
+    filterPrice.value = valueCurrent;
+  }
+}
+// End Filter Price
+
+// Filter Payment Method
+const filterPaymentMethod = document.querySelector("[filter-payment-method]");
+if(filterPaymentMethod) {
+  const url = new URL(window.location.href);
+
+  filterPaymentMethod.addEventListener("change", () => {
+    const value = filterPaymentMethod.value;
+    if(value) {
+      url.searchParams.set("paymentMethod", value);
+    } else {
+      url.searchParams.delete("paymentMethod");
+    }
+
+    window.location.href = url.href;
+  })
+
+  const valueCurrent = url.searchParams.get("paymentMethod");
+  if(valueCurrent) {
+    filterPaymentMethod.value = valueCurrent;
+  }
+}
+// End Filter Payment Method
+
+// Filter Payment Status
+const filterPaymentStatus = document.querySelector("[filter-payment-status]");
+if(filterPaymentStatus) {
+  const url = new URL(window.location.href);
+
+  filterPaymentStatus.addEventListener("change", () => {
+    const value = filterPaymentStatus.value;
+    if(value) {
+      url.searchParams.set("paymentStatus", value);
+    } else {
+      url.searchParams.delete("paymentStatus");
+    }
+
+    window.location.href = url.href;
+  })
+
+  const valueCurrent = url.searchParams.get("paymentStatus");
+  if(valueCurrent) {
+    filterPaymentStatus.value = valueCurrent;
+  }
+}
+// End Filter Payment Status
+
+// Filter Role
+const filterRole = document.querySelector("[filter-role]");
+if(filterRole) {
+  const url = new URL(window.location.href);
+
+  filterRole.addEventListener("change", () => {
+    const value = filterRole.value;
+    if(value) {
+      url.searchParams.set("role", value);
+    } else {
+      url.searchParams.delete("role");
+    }
+
+    window.location.href = url.href;
+  })
+
+  const valueCurrent = url.searchParams.get("role");
+  if(valueCurrent) {
+    filterRole.value = valueCurrent;
+  }
+}
+// End Filter Role
+
 // Filter Reset
 const filterReset = document.querySelector("[filter-reset]");
 if(filterReset) {
@@ -1522,3 +1645,110 @@ if(pagination) {
   }
 }
 // End Filter Status
+
+// Coupon Create Form
+const couponCreateForm = document.querySelector("#coupon-create-form");
+if(couponCreateForm) {
+  const validation = new JustValidate('#coupon-create-form');
+
+  validation
+    .addField('#code', [
+      {
+        rule: 'required',
+        errorMessage: 'Vui lòng nhập mã giảm giá!'
+      }
+    ])
+    .addField('#value', [
+      {
+        rule: 'required',
+        errorMessage: 'Vui lòng nhập giá trị giảm!'
+      }
+    ])
+    .onSuccess((event) => {
+      const dataFinal = {
+        code: event.target.code.value,
+        name: event.target.name.value,
+        type: event.target.type.value,
+        value: event.target.value.value,
+        maxDiscount: event.target.maxDiscount.value,
+        minOrderValue: event.target.minOrderValue.value,
+        quantity: event.target.quantity.value,
+        expireAt: event.target.expireAt.value,
+        status: event.target.status.value
+      };
+
+      fetch(`/${pathAdmin}/coupon/create`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dataFinal)
+      })
+        .then(res => res.json())
+        .then(data => {
+          if(data.code == "error") {
+            alert(data.message);
+          }
+
+          if(data.code == "success") {
+            window.location.href = `/${pathAdmin}/coupon/list`;
+          }
+        })
+    })
+  ;
+}
+// End Coupon Create Form
+
+// Coupon Edit Form
+const couponEditForm = document.querySelector("#coupon-edit-form");
+if(couponEditForm) {
+  const validation = new JustValidate('#coupon-edit-form');
+
+  validation
+    .addField('#code', [
+      {
+        rule: 'required',
+        errorMessage: 'Vui lòng nhập mã giảm giá!'
+      }
+    ])
+    .addField('#value', [
+      {
+        rule: 'required',
+        errorMessage: 'Vui lòng nhập giá trị giảm!'
+      }
+    ])
+    .onSuccess((event) => {
+      const id = event.target.id.value;
+      const dataFinal = {
+        code: event.target.code.value,
+        name: event.target.name.value,
+        type: event.target.type.value,
+        value: event.target.value.value,
+        maxDiscount: event.target.maxDiscount.value,
+        minOrderValue: event.target.minOrderValue.value,
+        quantity: event.target.quantity.value,
+        expireAt: event.target.expireAt.value,
+        status: event.target.status.value
+      };
+
+      fetch(`/${pathAdmin}/coupon/edit/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dataFinal)
+      })
+        .then(res => res.json())
+        .then(data => {
+          if(data.code == "error") {
+            alert(data.message);
+          }
+
+          if(data.code == "success") {
+            window.location.reload();
+          }
+        })
+    })
+  ;
+}
+// End Coupon Edit Form

@@ -2,6 +2,7 @@ const router = require('express').Router();
 const multer  = require('multer');
 
 const settingController = require("../../controllers/admin/setting.controller");
+const settingValidate = require("../../validates/admin/setting.validate");
 
 const cloudinaryHelper = require("../../helpers/cloudinary.helper");
 
@@ -19,6 +20,7 @@ router.patch(
       { name: 'favicon', maxCount: 1 }
     ]
   ),
+  settingValidate.websiteInfoPatch,
   settingController.websiteInfoPatch
 )
 
@@ -40,14 +42,22 @@ router.patch(
   settingController.accountAdminEditPatch
 )
 
+router.patch('/account-admin/delete/:id', settingController.accountAdminDeletePatch)
+
+router.patch('/account-admin/change-multi', settingController.accountAdminChangeMultiPatch)
+
 router.get('/role/list', settingController.roleList)
 
 router.get('/role/create', settingController.roleCreate)
 
-router.post('/role/create', settingController.roleCreatePost)
+router.post('/role/create', settingValidate.rolePost, settingController.roleCreatePost)
 
 router.get('/role/edit/:id', settingController.roleEdit)
 
-router.patch('/role/edit/:id', settingController.roleEditPatch)
+router.patch('/role/edit/:id', settingValidate.rolePost, settingController.roleEditPatch)
+
+router.patch('/role/delete/:id', settingController.roleDeletePatch)
+
+router.patch('/role/change-multi', settingController.roleChangeMultiPatch)
 
 module.exports = router;

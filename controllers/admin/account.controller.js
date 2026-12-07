@@ -16,7 +16,8 @@ module.exports.loginPost = async (req, res) => {
   const { email, password, rememberPassword } = req.body;
 
   const existAccount = await AccountAdmin.findOne({
-    email: email
+    email: email,
+    deleted: false
   });
 
   if(!existAccount) {
@@ -79,7 +80,8 @@ module.exports.registerPost = async (req, res) => {
   const { fullName, email, password } = req.body;
 
   const existAccount = await AccountAdmin.findOne({
-    email: email
+    email: email,
+    deleted: false
   });
 
   if(existAccount) {
@@ -126,7 +128,9 @@ module.exports.forgotPasswordPost = async (req, res) => {
 
   // Kiểm tra xem email có tồn tại trong hệ thống không
   const existAccount = await AccountAdmin.findOne({
-    email: email
+    email: email,
+    deleted: false,
+    status: "active"
   })
 
   if(!existAccount) {
@@ -197,8 +201,23 @@ module.exports.otpPasswordPost = async (req, res) => {
 
   // Tìm thông tin của người dùng trong AccountAdmin
   const account = await AccountAdmin.findOne({
-    email: email
+    email: email,
+    deleted: false,
+    status: "active"
   })
+
+  if(!account) {
+    res.json({
+      code: "error",
+      message: "Tài khoản không tồn tại hoặc chưa kích hoạt!"
+    })
+    return;
+  }
+
+  // Xóa bản ghi OTP sau khi xác thực thành công
+  await ForgotPassword.deleteOne({
+    _id: existRecord.id
+  });
 
   // Tạo JWT
   const token = jwt.sign(
