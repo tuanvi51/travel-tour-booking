@@ -1,0 +1,49 @@
+extends ../layouts/default.pug
+
+block main
+  .section-8(style="padding-top: 50px; padding-bottom: 60px;")
+    .container
+      h2.box-title Tin Tức & Cẩm Nang Du Lịch (#{pagination.totalRecord})
+      form(action="/blog" method="GET" style="display: flex; gap: 10px; max-width: 500px; margin: 0 auto 30px;")
+        input(
+          type="text"
+          name="keyword"
+          value=keyword
+          placeholder="Tìm kiếm bài viết..."
+          style="flex: 1; height: 42px; padding: 0 14px; border: 1px solid #ddd; border-radius: 8px;"
+        )
+        button(
+          type="submit"
+          style="height: 42px; padding: 0 20px; background: #4502C7; color: #fff; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer;"
+        ) Tìm kiếm
+
+      if (blogList.length == 0)
+        p(style="text-align: center; padding: 30px 0;") Không tìm thấy bài viết nào phù hợp.
+      else
+        div(style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px;")
+          each item in blogList
+            .blog-item(style="background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.06);")
+              a(href=`/blog/detail/${item.slug}` style="display: block; color: inherit;")
+                div(style="aspect-ratio: 16/10; overflow: hidden;")
+                  img(src=(item.avatar || "/assets/images/blog-1.jpg") alt=item.title style="width: 100%; height: 100%; object-fit: cover;")
+                div(style="padding: 16px;")
+                  div(style="font-size: 12px; color: #6b7280; margin-bottom: 8px;")
+                    i.fa-regular.fa-calendar(style="margin-right: 6px;")
+                    | #{item.createdAtFormat}
+                    span(style="margin-left: 12px;")
+                      i.fa-regular.fa-eye(style="margin-right: 4px;")
+                      | #{item.views || 0}
+                  h3(style="margin: 0 0 8px; font-size: 17px; color: #25282B; line-height: 1.4;") #{item.title}
+                  if (item.description)
+                    p(style="margin: 0; font-size: 14px; color: #555; line-height: 1.5;") #{item.description}
+
+        if (pagination.totalPage > 1)
+          .box-pagination(style="margin-top: 30px;")
+            if (pagination.currentPage > 1)
+              button(button-pagination=(pagination.currentPage - 1))
+                i.fa-solid.fa-angles-left
+            - for (let i = 1; i <= pagination.totalPage; i++)
+              button(button-pagination=i class=(pagination.currentPage == i ? "active" : "")) #{i}
+            if (pagination.currentPage < pagination.totalPage)
+              button(button-pagination=(pagination.currentPage + 1))
+                i.fa-solid.fa-angles-right

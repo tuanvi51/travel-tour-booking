@@ -1,0 +1,36 @@
+extends ../layouts/default.pug
+
+block main
+  .section-11(style="padding-top: 40px; padding-bottom: 60px;")
+    .container
+      .inner-wrap(style="max-width: 900px; margin: 0 auto;")
+        .inner-head
+          .inner-title #{blogDetail.title}
+          a.inner-back(href="/blog")
+            | Tất cả bài viết
+            i.fa-solid.fa-angle-right
+        div(style="display: flex; gap: 16px; color: #6b7280; font-size: 13px; margin-bottom: 18px;")
+          span
+            i.fa-regular.fa-calendar(style="margin-right: 6px;")
+            | #{blogDetail.createdAtFormat}
+          span
+            i.fa-regular.fa-eye(style="margin-right: 6px;")
+            | #{blogDetail.views || 0} lượt xem
+        if (blogDetail.avatar)
+          div(style="margin-bottom: 24px; border-radius: 12px; overflow: hidden;")
+            img(src=blogDetail.avatar alt=blogDetail.title style="width: 100%; max-height: 460px; object-fit: cover;")
+        if (blogDetail.description)
+          p(style="font-size: 16px; font-weight: 500; color: #374151; line-height: 1.7; margin-bottom: 20px;") #{blogDetail.description}
+        .blog-content(style="line-height: 1.8; color: #1f2937; font-size: 15px;")
+          | !{blogDetail.content}
+
+        if (relatedBlogs && relatedBlogs.length > 0)
+          div(style="margin-top: 40px; padding-top: 24px; border-top: 1px solid #e5e7eb;")
+            h3(style="color: #4502C7; margin-bottom: 16px;") Bài Viết Liên Quan
+            div(style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;")
+              each rel in relatedBlogs
+                a(href=`/blog/detail/${rel.slug}` style="display: block; background: #f9fafb; border-radius: 10px; overflow: hidden; color: inherit;")
+                  img(src=(rel.avatar || "/assets/images/blog-1.jpg") alt=rel.title style="width: 100%; height: 140px; object-fit: cover;")
+                  div(style="padding: 12px;")
+                    div(style="font-size: 12px; color: #6b7280; margin-bottom: 4px;") #{rel.createdAtFormat}
+                    div(style="font-weight: 600; font-size: 14px; color: #25282B;") #{rel.title}

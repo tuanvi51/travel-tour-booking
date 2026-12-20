@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const AccountAdmin = require('../../models/account-admin.model');
 const Role = require('../../models/role.model');
+const Order = require('../../models/order.model');
 
 module.exports.verifyToken = async (req, res, next) => {
   try {
@@ -45,6 +46,19 @@ module.exports.verifyToken = async (req, res, next) => {
     res.locals.account = existAccount;
 
     res.locals.permissions = permissions;
+
+    res.locals.notifyCount = 0;
+    if (req.method === "GET") {
+      const canSeeOrders = permissions.includes("order-view");
+      const canSeeAdmins = permissions.includes("setting-account-admin-view");
+      if (canSeeOrders || canSeeAdmins) {
+        const [pendingOrders, pendingAdmins] = await Promise.all([
+          canSeeOrders ? Order.countDocuments({ status: "initial", deleted: false }) : 0,
+          canSeeAdmins ? AccountAdmin.countDocuments({ status: "initial", deleted: false }) : 0
+        ]);
+        res.locals.notifyCount = pendingOrders + pendingAdmins;
+      }
+    }
 
     next();
   } catch (error) {

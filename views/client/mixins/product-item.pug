@@ -1,5 +1,6 @@
 mixin product-item(item)
-  - const discount = item.priceAdult > 0 ? parseInt(((item.priceAdult - item.priceNewAdult) / item.priceAdult) * 100) : 0;
+  - const hasAdultPrice = Number.isFinite(item.priceNewAdult) && item.priceNewAdult >= 0;
+  - const discount = hasAdultPrice && item.priceAdult > 0 ? parseInt(((item.priceAdult - item.priceNewAdult) / item.priceAdult) * 100) : 0;
 
   .product-item
     .inner-image
@@ -21,26 +22,31 @@ mixin product-item(item)
             | #{item.priceAdult.toLocaleString("vi-VN")}
             span.inner-unit đ
         .inner-price-new
-          | #{item.priceNewAdult.toLocaleString("vi-VN")}
-          span.inner-unit đ
+          if (hasAdultPrice)
+            | #{item.priceNewAdult.toLocaleString("vi-VN")}
+            span.inner-unit đ
+          else
+            | Chưa cập nhật giá
       .inner-desc
         //- .inner-desc-item
         //-   | Mã Tour:
         //-   b #{item.code}
         .inner-desc-item
           | Ngày Khởi Hành:
-          b #{item.departureDateFormat}
+          b #{item.departureDate ? item.departureDateFormat : "Chưa cập nhật"}
         .inner-desc-item
           | Thời Gian:
           b #{item.time}
       .inner-meta
-        //- .inner-rating
-        //-   .inner-stars
-        //-     - for(let i = 1; i <= item.ratingStars; i++)
-        //-       i.fa-solid.fa-star
-        //-     - for(let j = item.ratingStars + 1; j <= 5; j++)
-        //-       i.fa-regular.fa-star
-        //-   .inner-number (#{item.ratingTotal})
+        .inner-rating
+          .inner-stars
+            - const avgStars = Math.round(item.ratingAvg || 0);
+            - for(let i = 1; i <= 5; i++)
+              if (i <= avgStars)
+                i.fa-solid.fa-star
+              else
+                i.fa-regular.fa-star
+          .inner-number (#{item.ratingTotal || 0})
         .inner-stock
           .inner-label Số chỗ còn:
           .inner-number #{item.stockAdult}

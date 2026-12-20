@@ -29,6 +29,14 @@ const schema = new mongoose.Schema(
             type: Number,
             default: 0
         },
+        ratingAvg: {
+            type: Number,
+            default: 0
+        },
+        ratingTotal: {
+            type: Number,
+            default: 0
+        },
         createdBy: String,
         updatedBy: String,
         slug: {

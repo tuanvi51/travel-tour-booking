@@ -1,0 +1,89 @@
+extends ../layouts/default.pug
+
+block main
+  if (permissions.includes("blog-view"))
+    h1.box-title Quản lý tin tức
+
+    .section-4
+      .inner-wrap
+        .inner-item.inner-label
+          <i class="fa-solid fa-filter"></i> Bộ lọc
+        .inner-item
+          select(filter-status)
+            option(value="") Trạng thái
+            option(value="active") Hoạt động
+            option(value="inactive") Tạm dừng
+        .inner-item.inner-reset(filter-reset)
+          <i class="fa-solid fa-rotate-left"></i> Xóa bộ lọc
+
+    .section-5
+      .inner-wrap
+        .inner-change-status(change-multi data-api=`/${pathAdmin}/blog/change-multi`)
+          .inner-item
+            select
+              option(value="") -- Hành động --
+              if (permissions.includes("blog-edit"))
+                option(value="active") Hoạt động
+                option(value="inactive") Dừng hoạt động
+              if (permissions.includes("blog-delete"))
+                option(value="delete") Xóa
+          .inner-item
+            button Áp dụng
+        .inner-search
+          <i class="fa-solid fa-magnifying-glass"></i>
+          input(type="text" placeholder="Tìm kiếm" search)
+        if (permissions.includes("blog-create"))
+          .inner-button-create
+            a(href=`/${pathAdmin}/blog/create`) + Tạo mới
+        if (permissions.includes("blog-trash"))
+          .inner-button-trash
+            a(href=`/${pathAdmin}/blog/trash`) Thùng rác
+
+    .section-6
+      .table-2
+        table
+          thead
+            tr
+              th.inner-center
+                input(type="checkbox" class="inner-check" check-all)
+              th Tiêu đề
+              th Ảnh đại diện
+              th.inner-center Nổi bật
+              th.inner-center Lượt xem
+              th.inner-center Trạng thái
+              th Tạo bởi
+              th Hành động
+          tbody
+            each item in blogList
+              tr
+                td.inner-center
+                  input(type="checkbox" class="inner-check" check-item=item.id)
+                td #{item.title}
+                td
+                  img(src=(item.avatar || "/assets/images/blog-1.jpg") class="inner-avatar")
+                td.inner-center
+                  if (item.featured)
+                    .badge.badge-orange Nổi bật
+                  else
+                    | -
+                td.inner-center #{item.views || 0}
+                td.inner-center
+                  if (item.status == "active")
+                    .badge.badge-green Hoạt động
+                  else
+                    .badge.badge-red Tạm dừng
+                td
+                  div #{item.createdByFullName || "Admin"}
+                  div.inner-time #{item.createdAtFormat}
+                td
+                  .inner-buttons
+                    if (permissions.includes("blog-edit"))
+                      a.inner-edit(href=`/${pathAdmin}/blog/edit/${item.id}`) <i class="fa-regular fa-pen-to-square"></i>
+                    if (permissions.includes("blog-delete"))
+                      button.inner-delete(button-delete data-api=`/${pathAdmin}/blog/delete/${item.id}`) <i class="fa-regular fa-trash-can"></i>
+
+    .section-7
+      span.inner-label Hiển thị #{pagination.totalRecord > 0 ? pagination.skip + 1 : 0} - #{pagination.skip + blogList.length} của #{pagination.totalRecord}
+      select.inner-pagination(pagination)
+        - for (let i = 1; i <= pagination.totalPage; i++)
+          option(value=i) Trang #{i}

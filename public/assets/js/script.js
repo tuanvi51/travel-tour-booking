@@ -31,23 +31,40 @@ const boxAddressSection1 = document.querySelector(".section-1 .inner-form .inner
 if (boxAddressSection1) {
     // Ẩn/hiện box suggest
     const input = boxAddressSection1.querySelector(".inner-input");
+    const form = boxAddressSection1.closest("form");
 
     input.addEventListener("focus", () => {
         boxAddressSection1.classList.add("active");
     })
 
-    input.addEventListener("blur", () => {
-        boxAddressSection1.classList.remove("active");
+    input.addEventListener("click", () => {
+        boxAddressSection1.classList.add("active");
+    })
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            boxAddressSection1.classList.remove("active");
+        }
+    })
+    form.addEventListener("focusout", (event) => {
+        if (event.relatedTarget && !form.contains(event.relatedTarget)) {
+            boxAddressSection1.classList.remove("active");
+        }
+    })
+    document.addEventListener("click", (event) => {
+        if (!boxAddressSection1.contains(event.target)) {
+            boxAddressSection1.classList.remove("active");
+        }
     })
 
     // Sự kiện click vào từng item
     const listItem = boxAddressSection1.querySelectorAll(".inner-suggest-list .inner-item");
     listItem.forEach(item => {
-        item.addEventListener("mousedown", () => {
-            const title = item.querySelector(".inner-item-title").innerHTML.trim();
+        item.addEventListener("click", () => {
+            const title = item.querySelector(".inner-item-title").textContent.trim();
             if (title) {
                 input.value = title;
             }
+            boxAddressSection1.classList.remove("active");
         })
     })
 }
@@ -324,6 +341,7 @@ let appliedCoupon = {
     code: "",
     discount: 0
 };
+let couponCheckSeq = 0;
 
 const couponForm = document.querySelector("#coupon-form");
 if (couponForm) {
@@ -644,7 +662,7 @@ if (formSearch) {
 
 // Box Tour Detail
 const boxTourDetail = document.querySelector(".box-tour-detail");
-if (boxTourDetail) {
+if (boxTourDetail && boxTourDetail.querySelector("[total-price]")) {
     // Bước 1
     const inputStockAdult = document.querySelector("[input-stock-adult]");
     const inputStockChildren = document.querySelector("[input-stock-children]");
@@ -859,6 +877,9 @@ const drawCart = () => {
                 } else {
                     cartList.innerHTML = `<p style="text-align: center; padding: 20px 0;">Giỏ hàng của bạn đang trống.</p>`;
                 }
+                if (data.unavailablePriceCount > 0) {
+                    cartList.insertAdjacentHTML("afterbegin", `<p role="status">Đã bỏ ${data.unavailablePriceCount} tour chưa cập nhật giá khỏi giỏ hàng.</p>`);
+                }
                 // Hết Hiển thị các item
 
                 // Cập nhật lại giỏ hàng
@@ -874,19 +895,71 @@ const drawCart = () => {
                         return sum;
                     }
                 }, 0);
-                const discount = Math.min(appliedCoupon.discount, subTotalPrice);
-                const totalPrice = Math.max(0, subTotalPrice - discount);
 
-                const cartSubTotal = document.querySelector("[cart-sub-total]");
-                cartSubTotal.innerHTML = subTotalPrice.toLocaleString("vi-VN");
+                const renderCartTotals = (discountVal) => {
+                    const discount = Math.min(discountVal, subTotalPrice);
+                    const totalPrice = Math.max(0, subTotalPrice - discount);
 
-                const cartDiscount = document.querySelector("[cart-discount]");
-                if (cartDiscount) {
-                    cartDiscount.innerHTML = discount.toLocaleString("vi-VN");
+                    const cartSubTotal = document.querySelector("[cart-sub-total]");
+                    if (cartSubTotal) {
+                        cartSubTotal.innerHTML = subTotalPrice.toLocaleString("vi-VN");
+                    }
+
+                    const cartDiscount = document.querySelector("[cart-discount]");
+                    if (cartDiscount) {
+                        cartDiscount.innerHTML = discount.toLocaleString("vi-VN");
+                    }
+
+                    const cartTotal = document.querySelector("[cart-total]");
+                    if (cartTotal) {
+                        cartTotal.innerHTML = totalPrice.toLocaleString("vi-VN");
+                    }
+                };
+
+                if (appliedCoupon.code && subTotalPrice > 0) {
+                    const currentSeq = ++couponCheckSeq;
+                    const cartSubTotalEl = document.querySelector("[cart-sub-total]");
+                    if (cartSubTotalEl) {
+                        cartSubTotalEl.innerHTML = subTotalPrice.toLocaleString("vi-VN");
+                    }
+
+                    fetch(`/coupon/check`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            code: appliedCoupon.code,
+                            subTotal: subTotalPrice
+                        })
+                    })
+                        .then(res => res.json())
+                        .then(couponData => {
+                            if (currentSeq !== couponCheckSeq) return;
+                            if (couponData.code == "success") {
+                                appliedCoupon.discount = couponData.discount;
+                                renderCartTotals(appliedCoupon.discount);
+                            } else {
+                                appliedCoupon = { code: "", discount: 0 };
+                                const couponInputEl = document.querySelector("#coupon-input");
+                                if (couponInputEl) couponInputEl.value = "";
+                                renderCartTotals(0);
+                                if (couponData.message) alert(couponData.message);
+                            }
+                        })
+                        .catch(() => {
+                            if (currentSeq !== couponCheckSeq) return;
+                            renderCartTotals(0);
+                        });
+                } else {
+                    couponCheckSeq++;
+                    if (subTotalPrice <= 0) {
+                        appliedCoupon = { code: "", discount: 0 };
+                        const couponInputEl = document.querySelector("#coupon-input");
+                        if (couponInputEl) couponInputEl.value = "";
+                    }
+                    renderCartTotals(appliedCoupon.discount);
                 }
-
-                const cartTotal = document.querySelector("[cart-total]");
-                cartTotal.innerHTML = totalPrice.toLocaleString("vi-VN");
                 // Hết Tính tổng tiền
 
                 // Sự kiện cập nhật số lượng
@@ -947,4 +1020,188 @@ const pageCart = document.querySelector("[page-cart]");
 if (pageCart) {
     drawCart();
 }
+// Contact Page Form
+const contactPageForm = document.querySelector("#contact-page-form");
+if (contactPageForm) {
+    const validation = new JustValidate('#contact-page-form');
+
+    validation
+        .addField('#contact-page-email', [
+            {
+                rule: 'required',
+                errorMessage: 'Vui lòng nhập email của bạn!',
+            },
+            {
+                rule: 'email',
+                errorMessage: 'Email không đúng định dạng!',
+            },
+        ])
+        .onSuccess((event) => {
+            const email = event.target.email.value;
+
+            fetch(`/contact/create`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ email: email }),
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code == "error") {
+                        alert(data.message);
+                    }
+
+                    if (data.code == "success") {
+                        window.location.reload();
+                    }
+                })
+        });
+}
+// End Contact Page Form
+
+// User Login Form
+const userLoginForm = document.querySelector("#user-login-form");
+if (userLoginForm) {
+    const validation = new JustValidate('#user-login-form');
+    validation
+        .addField('#email', [
+            { rule: 'required', errorMessage: 'Vui lòng nhập email!' },
+            { rule: 'email', errorMessage: 'Email không đúng định dạng!' }
+        ])
+        .addField('#password', [
+            { rule: 'required', errorMessage: 'Vui lòng nhập mật khẩu!' }
+        ])
+        .onSuccess((event) => {
+            fetch(`/user/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: event.target.email.value,
+                    password: event.target.password.value
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code == "error") alert(data.message);
+                    if (data.code == "success") window.location.href = "/";
+                });
+        });
+}
+// End User Login Form
+
+// User Register Form
+const userRegisterForm = document.querySelector("#user-register-form");
+if (userRegisterForm) {
+    const validation = new JustValidate('#user-register-form');
+    validation
+        .addField('#fullName', [
+            { rule: 'required', errorMessage: 'Vui lòng nhập họ tên!' },
+            { rule: 'minLength', value: 2, errorMessage: 'Họ tên phải có ít nhất 2 ký tự!' }
+        ])
+        .addField('#email', [
+            { rule: 'required', errorMessage: 'Vui lòng nhập email!' },
+            { rule: 'email', errorMessage: 'Email không đúng định dạng!' }
+        ])
+        .addField('#password', [
+            { rule: 'required', errorMessage: 'Vui lòng nhập mật khẩu!' },
+            { rule: 'minLength', value: 6, errorMessage: 'Mật khẩu phải có ít nhất 6 ký tự!' }
+        ])
+        .onSuccess((event) => {
+            fetch(`/user/register`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    fullName: event.target.fullName.value,
+                    email: event.target.email.value,
+                    phone: event.target.phone ? event.target.phone.value : "",
+                    password: event.target.password.value
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code == "error") alert(data.message);
+                    if (data.code == "success") window.location.href = "/";
+                });
+        });
+}
+// End User Register Form
+
+// User Profile Form
+const userProfileForm = document.querySelector("#user-profile-form");
+if (userProfileForm) {
+    const validation = new JustValidate('#user-profile-form');
+    validation
+        .addField('#fullName', [
+            { rule: 'required', errorMessage: 'Vui lòng nhập họ tên!' },
+            { rule: 'minLength', value: 2, errorMessage: 'Họ tên phải có ít nhất 2 ký tự!' }
+        ])
+        .onSuccess((event) => {
+            const formData = new FormData();
+            formData.append("fullName", event.target.fullName.value);
+            formData.append("phone", event.target.phone.value);
+            formData.append("address", event.target.address.value);
+            if (event.target.avatar && event.target.avatar.files.length > 0) {
+                formData.append("avatar", event.target.avatar.files[0]);
+            }
+
+            fetch(`/user/profile`, {
+                method: "PATCH",
+                body: formData
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code == "error") alert(data.message);
+                    if (data.code == "success") window.location.reload();
+                });
+        });
+}
+// End User Profile Form
+
+// User Logout Button
+const buttonUserLogout = document.querySelector("[button-user-logout]");
+if (buttonUserLogout) {
+    buttonUserLogout.addEventListener("click", () => {
+        fetch(`/user/logout`, { method: "POST" })
+            .then(res => res.json())
+            .then(data => {
+                if (data.code == "success") window.location.href = "/";
+            });
+    });
+}
+// End User Logout Button
+
+// Tour Review Form
+const reviewForm = document.querySelector("#review-form");
+if (reviewForm) {
+    const validation = new JustValidate('#review-form');
+    validation
+        .addField('#review-fullName', [
+            { rule: 'required', errorMessage: 'Vui lòng nhập họ tên!' },
+            { rule: 'minLength', value: 2, errorMessage: 'Họ tên phải có ít nhất 2 ký tự!' }
+        ])
+        .addField('#review-comment', [
+            { rule: 'required', errorMessage: 'Vui lòng nhập nội dung đánh giá!' },
+            { rule: 'minLength', value: 5, errorMessage: 'Nội dung đánh giá phải có ít nhất 5 ký tự!' }
+        ])
+        .onSuccess((event) => {
+            const slug = reviewForm.getAttribute("data-slug");
+            fetch(`/tour/review/${slug}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    fullName: event.target.fullName.value,
+                    rating: parseInt(event.target.rating.value),
+                    comment: event.target.comment.value
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code == "error") alert(data.message);
+                    if (data.code == "success") window.location.reload();
+                });
+        });
+}
+// End Tour Review Form
+
 // End Page Cart

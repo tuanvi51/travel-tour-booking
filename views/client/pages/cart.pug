@@ -50,12 +50,14 @@ block main
                   placeholder="Họ và tên" 
                   name="fullName" 
                   type="text"
+                  value=(user ? user.fullName : "")
                   )
               .inner-input
                 input#phone-input(
                   placeholder="Số điện thoại" 
                   name="phone" 
                   type="text"
+                  value=(user && user.phone ? user.phone : "")
                   )
             textarea(
               placeholder="Ghi chú" 
@@ -102,9 +104,9 @@ block main
                 label(for="methodBank") Chuyển khoản ngân hàng
             .inner-info-bank
               .inner-title Thông tin chuyển khoản
-              .inner-text Ngân hàng : Vietcombank
-              .inner-text Tên tài khoản: Le Van A
-              .inner-text STK: 0123456789
+              .inner-text Ngân hàng: #{settingWebsiteInfo.bankName || "Vietcombank"}
+              .inner-text Tên tài khoản: #{settingWebsiteInfo.bankAccountName || "CONG TY DU LICH TRAVEL"}
+              .inner-text STK: #{settingWebsiteInfo.bankAccountNumber || "0123456789"}
           .inner-button
             button(type="submit") ĐẶT TOUR
   // End Section 12

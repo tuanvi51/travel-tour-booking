@@ -44,16 +44,25 @@ header.header
                     li
                       a(href=`/category/${itemChild.slug}`) #{itemChild.name}
           li
-            a(href="#") Tin tức
+            a(href="/blog" class=(currentPath.startsWith("/blog") ? "active" : "")) Tin tức
           li
-            a(href="#") Liên hệ
+            a(href="/contact" class=(currentPath == "/contact" ? "active" : "")) Liên hệ
         .inner-overlay
-      // Cart
-      .inner-cart
-        a(href="/cart")
-          img(
-            alt="Cart" 
-            src="/assets/images/icon-cart.svg"
-            )
-          span(mini-cart) 0
+      // Account & Cart
+      .inner-actions-right(style="display: inline-flex; align-items: center; gap: 16px;")
+        if (user)
+          a.inner-user-link(href="/user/profile" style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #25282B;")
+            i.fa-solid.fa-circle-user(style="color: #4502C7; font-size: 20px;")
+            span #{user.fullName}
+        else
+          a.inner-user-link(href="/user/login" style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: #25282B;")
+            i.fa-regular.fa-circle-user(style="color: #4502C7; font-size: 20px;")
+            span Đăng nhập
+        .inner-cart
+          a(href="/cart")
+            img(
+              alt="Cart" 
+              src="/assets/images/icon-cart.svg"
+              )
+            span(mini-cart) 0
 // End Header

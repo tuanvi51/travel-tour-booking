@@ -689,6 +689,14 @@ if(settingWebsiteInfoForm) {
       const phone = event.target.phone.value;
       const email = event.target.email.value;
       const address = event.target.address.value;
+      const heroDesc = event.target.heroDesc ? event.target.heroDesc.value : "";
+      const bankName = event.target.bankName ? event.target.bankName.value : "";
+      const bankAccountName = event.target.bankAccountName ? event.target.bankAccountName.value : "";
+      const bankAccountNumber = event.target.bankAccountNumber ? event.target.bankAccountNumber.value : "";
+      const facebook = event.target.facebook ? event.target.facebook.value : "";
+      const instagram = event.target.instagram ? event.target.instagram.value : "";
+      const twitter = event.target.twitter ? event.target.twitter.value : "";
+      const youtube = event.target.youtube ? event.target.youtube.value : "";
       const logos = filePond.logo.getFiles();
       let logo = null;
       if(logos.length > 0) {
@@ -716,6 +724,14 @@ if(settingWebsiteInfoForm) {
       formData.append("phone", phone);
       formData.append("email", email);
       formData.append("address", address);
+      formData.append("heroDesc", heroDesc);
+      formData.append("bankName", bankName);
+      formData.append("bankAccountName", bankAccountName);
+      formData.append("bankAccountNumber", bankAccountNumber);
+      formData.append("facebook", facebook);
+      formData.append("instagram", instagram);
+      formData.append("twitter", twitter);
+      formData.append("youtube", youtube);
       formData.append("logo", logo);
       formData.append("favicon", favicon);
 
@@ -1751,4 +1767,150 @@ if(couponEditForm) {
     })
   ;
 }
+// User Edit Form
+const userEditForm = document.querySelector("#user-edit-form");
+if(userEditForm) {
+  const validation = new JustValidate('#user-edit-form');
+
+  validation
+    .addField('#fullName', [
+      { rule: 'required', errorMessage: 'Vui lòng nhập họ tên!' },
+      { rule: 'minLength', value: 2, errorMessage: 'Họ tên phải có ít nhất 2 ký tự!' }
+    ])
+    .addField('#email', [
+      { rule: 'required', errorMessage: 'Vui lòng nhập email!' },
+      { rule: 'email', errorMessage: 'Email không đúng định dạng!' }
+    ])
+    .onSuccess((event) => {
+      const id = event.target.id.value;
+      const formData = new FormData();
+      formData.append("fullName", event.target.fullName.value);
+      formData.append("email", event.target.email.value);
+      formData.append("phone", event.target.phone.value);
+      formData.append("address", event.target.address.value);
+      formData.append("status", event.target.status.value);
+      if(event.target.password && event.target.password.value) {
+        formData.append("password", event.target.password.value);
+      }
+
+      const avatars = filePond.avatar ? filePond.avatar.getFiles() : [];
+      if(avatars.length > 0) {
+        let avatar = avatars[0].file;
+        const elementImageDefault = event.target.avatar.closest("[image-default]");
+        const imageDefault = elementImageDefault ? (elementImageDefault.getAttribute("image-default") || "") : "";
+        if(!imageDefault || !imageDefault.includes(avatar.name)) {
+          formData.append("avatar", avatar);
+        }
+      }
+
+      fetch(`/${pathAdmin}/user/edit/${id}`, {
+        method: "PATCH",
+        body: formData
+      })
+        .then(res => res.json())
+        .then(data => {
+          if(data.code == "error") alert(data.message);
+          if(data.code == "success") window.location.reload();
+        })
+    });
+}
+// End User Edit Form
+
+// Blog Create Form
+const blogCreateForm = document.querySelector("#blog-create-form");
+if(blogCreateForm) {
+  const validation = new JustValidate('#blog-create-form');
+  validation
+    .addField('#title', [
+      { rule: 'required', errorMessage: 'Vui lòng nhập tiêu đề bài viết!' },
+      { rule: 'minLength', value: 5, errorMessage: 'Tiêu đề phải có ít nhất 5 ký tự!' }
+    ])
+    .onSuccess((event) => {
+      const formData = new FormData();
+      formData.append("title", event.target.title.value);
+      formData.append("status", event.target.status.value);
+      formData.append("featured", event.target.featured.value);
+      formData.append("description", event.target.description.value);
+      formData.append("content", tinymce.get("content") ? tinymce.get("content").getContent() : event.target.content.value);
+
+      const avatars = filePond.avatar ? filePond.avatar.getFiles() : [];
+      if(avatars.length > 0) {
+        formData.append("avatar", avatars[0].file);
+      }
+
+      fetch(`/${pathAdmin}/blog/create`, {
+        method: "POST",
+        body: formData
+      })
+        .then(res => res.json())
+        .then(data => {
+          if(data.code == "error") alert(data.message);
+          if(data.code == "success") window.location.href = `/${pathAdmin}/blog/list`;
+        });
+    });
+}
+// End Blog Create Form
+
+// Blog Edit Form
+const blogEditForm = document.querySelector("#blog-edit-form");
+if(blogEditForm) {
+  const validation = new JustValidate('#blog-edit-form');
+  validation
+    .addField('#title', [
+      { rule: 'required', errorMessage: 'Vui lòng nhập tiêu đề bài viết!' },
+      { rule: 'minLength', value: 5, errorMessage: 'Tiêu đề phải có ít nhất 5 ký tự!' }
+    ])
+    .onSuccess((event) => {
+      const id = event.target.id.value;
+      const formData = new FormData();
+      formData.append("title", event.target.title.value);
+      formData.append("status", event.target.status.value);
+      formData.append("featured", event.target.featured.value);
+      formData.append("description", event.target.description.value);
+      formData.append("content", tinymce.get("content") ? tinymce.get("content").getContent() : event.target.content.value);
+
+      const avatars = filePond.avatar ? filePond.avatar.getFiles() : [];
+      if(avatars.length > 0) {
+        const avatar = avatars[0].file;
+        const elementImageDefault = event.target.avatar.closest("[image-default]");
+        const imageDefault = elementImageDefault ? (elementImageDefault.getAttribute("image-default") || "") : "";
+        if(!imageDefault || !imageDefault.includes(avatar.name)) {
+          formData.append("avatar", avatar);
+        }
+      }
+
+      fetch(`/${pathAdmin}/blog/edit/${id}`, {
+        method: "PATCH",
+        body: formData
+      })
+        .then(res => res.json())
+        .then(data => {
+          if(data.code == "error") alert(data.message);
+          if(data.code == "success") window.location.reload();
+        });
+    });
+}
+// End Blog Edit Form
+
+// Filter Rating
+const filterRating = document.querySelector("[filter-rating]");
+if(filterRating) {
+  const url = new URL(window.location.href);
+  filterRating.addEventListener("change", () => {
+    const value = filterRating.value;
+    if(value) {
+      url.searchParams.set("rating", value);
+    } else {
+      url.searchParams.delete("rating");
+    }
+    window.location.href = url.href;
+  });
+
+  const valueCurrent = url.searchParams.get("rating");
+  if(valueCurrent) {
+    filterRating.value = valueCurrent;
+  }
+}
+// End Filter Rating
+
 // End Coupon Edit Form

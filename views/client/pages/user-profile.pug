@@ -1,0 +1,33 @@
+extends ../layouts/default.pug
+
+block main
+  .section-11(style="padding-top: 40px; padding-bottom: 60px;")
+    .container
+      .inner-wrap(style="max-width: 680px; margin: 0 auto;")
+        .inner-head
+          .inner-title Thông Tin Cá Nhân
+          a.inner-back(href="/user/orders")
+            | Đơn hàng của tôi
+            i.fa-solid.fa-angle-right
+        form#user-profile-form.user-auth-form
+          .user-form-group
+            label(for="fullName") Họ và tên
+            input#fullName(type="text" name="fullName" value=user.fullName)
+          .user-form-group
+            label(for="email") Email
+            input#email(type="email" value=user.email readonly style="background: #f3f4f6;")
+          .user-form-group
+            label(for="phone") Số điện thoại
+            input#phone(type="text" name="phone" value=(user.phone || ""))
+          .user-form-group
+            label(for="address") Địa chỉ
+            input#address(type="text" name="address" value=(user.address || ""))
+          .user-form-group
+            label(for="avatar") Ảnh đại diện
+            if (user.avatar)
+              div(style="margin-bottom: 10px;")
+                img(src=user.avatar alt=user.fullName style="width: 72px; height: 72px; border-radius: 50%; object-fit: cover;")
+            input#avatar(type="file" name="avatar" accept="image/*")
+          div(style="display: flex; gap: 12px; flex-wrap: wrap;")
+            button.user-btn-submit(type="submit" style="flex: 1;") Cập Nhật Thông Tin
+            button.user-btn-logout(type="button" button-user-logout) Đăng Xuất

@@ -168,7 +168,16 @@ module.exports.forgotPasswordPost = async (req, res) => {
   // Gửi mã OTP qua email cho người dùng tự động
   const subject = `Mã OTP lấy lại mật khẩu`;
   const content = `Mã OTP của bạn là <b style="color: green;">${otp}</b>. Mã OTP có hiệu lực trong 5 phút, vui lòng không cung cấp cho bất kỳ ai.`;
-  mailHelper.sendMail(email, subject, content);
+  try {
+    await mailHelper.sendMail(email, subject, content);
+  } catch (error) {
+    await ForgotPassword.deleteOne({ _id: newRecord.id });
+    res.json({
+      code: "error",
+      message: "Gửi email OTP thất bại, vui lòng thử lại!"
+    });
+    return;
+  }
 
   res.json({
     code: "success",
@@ -195,6 +204,17 @@ module.exports.otpPasswordPost = async (req, res) => {
     res.json({
       code: "error",
       message: "Mã OTP không chính xác!"
+    })
+    return;
+  }
+
+  if(existRecord.expireAt && new Date(existRecord.expireAt) < new Date()) {
+    await ForgotPassword.deleteOne({
+      _id: existRecord.id
+    });
+    res.json({
+      code: "error",
+      message: "Mã OTP đã hết hạn!"
     })
     return;
   }

@@ -1,0 +1,52 @@
+extends ../layouts/default.pug
+
+block main
+  if (permissions.includes("blog-trash"))
+    h1.box-title Thùng rác tin tức
+
+    .section-5
+      .inner-wrap
+        .inner-change-status(change-multi data-api=`/${pathAdmin}/blog/trash/change-multi`)
+          .inner-item
+            select
+              option(value="") -- Hành động --
+              option(value="undo") Khôi phục
+              option(value="delete-destroy") Xóa vĩnh viễn
+          .inner-item
+            button Áp dụng
+        .inner-search
+          <i class="fa-solid fa-magnifying-glass"></i>
+          input(type="text" placeholder="Tìm kiếm" search)
+        .inner-button-create
+          a(href=`/${pathAdmin}/blog/list`) Quay lại danh sách
+
+    .section-6
+      .table-2
+        table
+          thead
+            tr
+              th.inner-center
+                input(type="checkbox" class="inner-check" check-all)
+              th Tiêu đề
+              th Ảnh đại diện
+              th Ngày xóa
+              th Hành động
+          tbody
+            each item in blogList
+              tr
+                td.inner-center
+                  input(type="checkbox" class="inner-check" check-item=item.id)
+                td #{item.title}
+                td
+                  img(src=(item.avatar || "/assets/images/blog-1.jpg") class="inner-avatar")
+                td #{item.deletedAtFormat}
+                td
+                  .inner-buttons
+                    button.inner-undo(button-delete data-api=`/${pathAdmin}/blog/undo/${item.id}`) <i class="fa-solid fa-rotate-left"></i>
+                    button.inner-delete(button-delete data-api=`/${pathAdmin}/blog/delete-destroy/${item.id}`) <i class="fa-regular fa-trash-can"></i>
+
+    .section-7
+      span.inner-label Hiển thị #{pagination.totalRecord > 0 ? pagination.skip + 1 : 0} - #{pagination.skip + blogList.length} của #{pagination.totalRecord}
+      select.inner-pagination(pagination)
+        - for (let i = 1; i <= pagination.totalPage; i++)
+          option(value=i) Trang #{i}

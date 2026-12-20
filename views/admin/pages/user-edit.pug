@@ -1,0 +1,38 @@
+extends ../layouts/default.pug
+
+block main
+  if (permissions.includes("user-edit"))
+    h1.box-title Chỉnh sửa người dùng
+
+    .section-8
+      form#user-edit-form
+        .inner-group(style="display: none;")
+          input(type="text" id="id" name="id" value=userDetail.id)
+        .inner-group
+          label(class="inner-label" for="fullName") Họ tên
+          input(type="text" id="fullName" name="fullName" value=userDetail.fullName)
+        .inner-group
+          label(class="inner-label" for="email") Email
+          input(type="email" id="email" name="email" value=userDetail.email)
+        .inner-group
+          label(class="inner-label" for="phone") Số điện thoại
+          input(type="text" id="phone" name="phone" value=(userDetail.phone || ""))
+        .inner-group
+          label(class="inner-label" for="address") Địa chỉ
+          input(type="text" id="address" name="address" value=(userDetail.address || ""))
+        .inner-group
+          label(class="inner-label" for="status") Trạng thái
+          select(id="status" name="status")
+            option(value="active" selected=(userDetail.status == "active")) Hoạt động
+            option(value="inactive" selected=(userDetail.status == "inactive")) Tạm dừng
+        .inner-group
+          label(class="inner-label" for="password") Mật khẩu mới (để trống nếu không đổi)
+          input(type="password" id="password" name="password")
+        .inner-group.inner-two-col
+          label(class="inner-label" for="avatar") Ảnh đại diện
+          div(class="inner-upload-image" image-default=userDetail.avatar)
+            input(type="file" id="avatar" accept="image/*" filepond-image name="avatar")
+        .inner-button.inner-two-col
+          button Cập nhật
+      .inner-back
+        a(href=`/${pathAdmin}/user/list`) Quay lại danh sách

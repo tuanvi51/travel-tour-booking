@@ -1,11 +1,11 @@
 const moment = require("moment");
-const slugify = require("slugify");
 const Category = require("../../models/category.model");
 const City = require("../../models/city.model");
 const Tour = require("../../models/tour.model");
 const AccountAdmin = require("../../models/account-admin.model");
 
 const categoryHelper = require("../../helpers/category.helper");
+const searchHelper = require("../../helpers/search.helper");
 
 module.exports.list = async (req, res) => {
   const find = {
@@ -59,12 +59,13 @@ module.exports.list = async (req, res) => {
   // Hết Lọc theo mức giá
 
   // Tìm kiếm
-  if(req.query.keyword) {
-    const keyword = slugify(req.query.keyword, {
-      lower: true
-    });
-    const keywordRegex = new RegExp(keyword);
-    find.slug = keywordRegex;
+  if(req.query.keyword && req.query.keyword.trim()) {
+    const keyword = searchHelper.slugifyVi(req.query.keyword);
+    if(keyword) {
+      find.slug = new RegExp(keyword, "i");
+    } else {
+      find.name = new RegExp(searchHelper.escapeRegex(req.query.keyword.trim()), "i");
+    }
   }
   // Hết Tìm kiếm
 
@@ -168,48 +169,65 @@ module.exports.createPost = async (req, res) => {
     return;
   }
 
-  if(req.body.position) {
-    req.body.position = parseInt(req.body.position);
-  } else {
-    const totalRecord = await Tour.countDocuments({});
-    req.body.position = totalRecord + 1;
+  try {
+    let position = 0;
+    if(req.body.position) {
+      position = parseInt(req.body.position);
+    } else {
+      const totalRecord = await Tour.countDocuments({});
+      position = totalRecord + 1;
+    }
+
+    const priceAdult = req.body.priceAdult ? parseInt(req.body.priceAdult) : 0;
+    const priceChildren = req.body.priceChildren ? parseInt(req.body.priceChildren) : 0;
+    const priceBaby = req.body.priceBaby ? parseInt(req.body.priceBaby) : 0;
+
+    const dataCreate = {
+      name: req.body.name,
+      category: req.body.category || "",
+      position: position,
+      status: req.body.status || "active",
+      priceAdult: priceAdult,
+      priceChildren: priceChildren,
+      priceBaby: priceBaby,
+      priceNewAdult: req.body.priceNewAdult ? parseInt(req.body.priceNewAdult) : priceAdult,
+      priceNewChildren: req.body.priceNewChildren ? parseInt(req.body.priceNewChildren) : priceChildren,
+      priceNewBaby: req.body.priceNewBaby ? parseInt(req.body.priceNewBaby) : priceBaby,
+      stockAdult: req.body.stockAdult ? parseInt(req.body.stockAdult) : 0,
+      stockChildren: req.body.stockChildren ? parseInt(req.body.stockChildren) : 0,
+      stockBaby: req.body.stockBaby ? parseInt(req.body.stockBaby) : 0,
+      locations: req.body.locations ? JSON.parse(req.body.locations) : [],
+      time: req.body.time || "",
+      vehicle: req.body.vehicle || "",
+      departureDate: req.body.departureDate ? new Date(req.body.departureDate) : null,
+      information: req.body.information || "",
+      schedules: req.body.schedules ? JSON.parse(req.body.schedules) : [],
+      createdBy: req.account.id,
+      updatedBy: req.account.id
+    };
+
+    if(req.files && req.files.avatar) {
+      dataCreate.avatar = req.files.avatar[0].path;
+    }
+
+    if(req.files && req.files.images && req.files.images.length > 0) {
+      dataCreate.images = req.files.images.map(file => file.path);
+    }
+
+    const newRecord = new Tour(dataCreate);
+    await newRecord.save();
+
+    req.flash("success", "Tạo tour thành công!")
+
+    res.json({
+      code: "success"
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Dữ liệu tour không hợp lệ!"
+    })
   }
-
-  req.body.createdBy = req.account.id;
-  req.body.updatedBy = req.account.id;
-  if(req.files && req.files.avatar) {
-    req.body.avatar = req.files.avatar[0].path;
-  } else {
-    delete req.body.avatar;
-  }
-
-  req.body.priceAdult = req.body.priceAdult ? parseInt(req.body.priceAdult) : 0;
-  req.body.priceChildren = req.body.priceChildren ? parseInt(req.body.priceChildren) : 0;
-  req.body.priceBaby = req.body.priceBaby ? parseInt(req.body.priceBaby) : 0;
-  req.body.priceNewAdult = req.body.priceNewAdult ? parseInt(req.body.priceNewAdult) : req.body.priceAdult;
-  req.body.priceNewChildren = req.body.priceNewChildren ? parseInt(req.body.priceNewChildren) : req.body.priceChildren;
-  req.body.priceNewBaby = req.body.priceNewBaby ? parseInt(req.body.priceNewBaby) : req.body.priceBaby;
-  req.body.stockAdult = req.body.stockAdult ? parseInt(req.body.stockAdult) : 0;
-  req.body.stockChildren = req.body.stockChildren ? parseInt(req.body.stockChildren) : 0;
-  req.body.stockBaby = req.body.stockBaby ? parseInt(req.body.stockBaby) : 0;
-  req.body.locations = req.body.locations ? JSON.parse(req.body.locations) : [];
-  req.body.departureDate = req.body.departureDate ? new Date(req.body.departureDate) : null;
-  req.body.schedules = req.body.schedules ? JSON.parse(req.body.schedules) : [];
-
-  if(req.files && req.files.images && req.files.images.length > 0) {
-    req.body.images = req.files.images.map(file => file.path);
-  } else {
-    delete req.body.images;
-  }
-
-  const newRecord = new Tour(req.body);
-  await newRecord.save();
-
-  req.flash("success", "Tạo tour thành công!")
-
-  res.json({
-    code: "success"
-  })
 }
 
 module.exports.trash = async (req, res) => {
@@ -218,12 +236,13 @@ module.exports.trash = async (req, res) => {
   };
 
   // Tìm kiếm
-  if(req.query.keyword) {
-    const keyword = slugify(req.query.keyword, {
-      lower: true
-    });
-    const keywordRegex = new RegExp(keyword);
-    find.slug = keywordRegex;
+  if(req.query.keyword && req.query.keyword.trim()) {
+    const keyword = searchHelper.slugifyVi(req.query.keyword);
+    if(keyword) {
+      find.slug = new RegExp(keyword, "i");
+    } else {
+      find.name = new RegExp(searchHelper.escapeRegex(req.query.keyword.trim()), "i");
+    }
   }
   // Hết Tìm kiếm
 
@@ -333,43 +352,53 @@ module.exports.editPatch = async (req, res) => {
   try {
     const id = req.params.id;
 
+    let position = 0;
     if(req.body.position) {
-      req.body.position = parseInt(req.body.position);
+      position = parseInt(req.body.position);
     } else {
       const totalRecord = await Tour.countDocuments({});
-      req.body.position = totalRecord + 1;
+      position = totalRecord + 1;
     }
 
-    req.body.updatedBy = req.account.id;
+    const priceAdult = req.body.priceAdult ? parseInt(req.body.priceAdult) : 0;
+    const priceChildren = req.body.priceChildren ? parseInt(req.body.priceChildren) : 0;
+    const priceBaby = req.body.priceBaby ? parseInt(req.body.priceBaby) : 0;
+
+    const dataUpdate = {
+      name: req.body.name,
+      category: req.body.category || "",
+      position: position,
+      status: req.body.status || "active",
+      priceAdult: priceAdult,
+      priceChildren: priceChildren,
+      priceBaby: priceBaby,
+      priceNewAdult: req.body.priceNewAdult ? parseInt(req.body.priceNewAdult) : priceAdult,
+      priceNewChildren: req.body.priceNewChildren ? parseInt(req.body.priceNewChildren) : priceChildren,
+      priceNewBaby: req.body.priceNewBaby ? parseInt(req.body.priceNewBaby) : priceBaby,
+      stockAdult: req.body.stockAdult ? parseInt(req.body.stockAdult) : 0,
+      stockChildren: req.body.stockChildren ? parseInt(req.body.stockChildren) : 0,
+      stockBaby: req.body.stockBaby ? parseInt(req.body.stockBaby) : 0,
+      locations: req.body.locations ? JSON.parse(req.body.locations) : [],
+      time: req.body.time || "",
+      vehicle: req.body.vehicle || "",
+      departureDate: req.body.departureDate ? new Date(req.body.departureDate) : null,
+      information: req.body.information || "",
+      schedules: req.body.schedules ? JSON.parse(req.body.schedules) : [],
+      updatedBy: req.account.id
+    };
+
     if(req.files && req.files.avatar) {
-      req.body.avatar = req.files.avatar[0].path;
-    } else {
-      delete req.body.avatar;
+      dataUpdate.avatar = req.files.avatar[0].path;
     }
-
-    req.body.priceAdult = req.body.priceAdult ? parseInt(req.body.priceAdult) : 0;
-    req.body.priceChildren = req.body.priceChildren ? parseInt(req.body.priceChildren) : 0;
-    req.body.priceBaby = req.body.priceBaby ? parseInt(req.body.priceBaby) : 0;
-    req.body.priceNewAdult = req.body.priceNewAdult ? parseInt(req.body.priceNewAdult) : req.body.priceAdult;
-    req.body.priceNewChildren = req.body.priceNewChildren ? parseInt(req.body.priceNewChildren) : req.body.priceChildren;
-    req.body.priceNewBaby = req.body.priceNewBaby ? parseInt(req.body.priceNewBaby) : req.body.priceBaby;
-    req.body.stockAdult = req.body.stockAdult ? parseInt(req.body.stockAdult) : 0;
-    req.body.stockChildren = req.body.stockChildren ? parseInt(req.body.stockChildren) : 0;
-    req.body.stockBaby = req.body.stockBaby ? parseInt(req.body.stockBaby) : 0;
-    req.body.locations = req.body.locations ? JSON.parse(req.body.locations) : [];
-    req.body.departureDate = req.body.departureDate ? new Date(req.body.departureDate) : null;
-    req.body.schedules = req.body.schedules ? JSON.parse(req.body.schedules) : [];
 
     if(req.files && req.files.images && req.files.images.length > 0) {
-      req.body.images = req.files.images.map(file => file.path);
-    } else {
-      delete req.body.images;
+      dataUpdate.images = req.files.images.map(file => file.path);
     }
 
     await Tour.updateOne({
       _id: id,
       deleted: false
-    }, req.body)
+    }, dataUpdate)
 
     req.flash("success", "Cập nhật tour thành công!")
 

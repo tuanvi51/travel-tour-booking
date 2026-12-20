@@ -1,9 +1,9 @@
 const moment = require("moment");
-const slugify = require('slugify');
 const Category = require("../../models/category.model")
 const AccountAdmin = require("../../models/account-admin.model")
 
 const categoryHelper = require("../../helpers/category.helper");
+const searchHelper = require("../../helpers/search.helper");
 
 module.exports.list = async (req, res) => {
   const find = {
@@ -41,12 +41,13 @@ module.exports.list = async (req, res) => {
   // Hết Lọc theo ngày tạo
 
   // Tìm kiếm
-  if(req.query.keyword) {
-    const keyword = slugify(req.query.keyword, {
-      lower: true
-    });
-    const keywordRegex = new RegExp(keyword);
-    find.slug = keywordRegex;
+  if(req.query.keyword && req.query.keyword.trim()) {
+    const keyword = searchHelper.slugifyVi(req.query.keyword);
+    if(keyword) {
+      find.slug = new RegExp(keyword, "i");
+    } else {
+      find.name = new RegExp(searchHelper.escapeRegex(req.query.keyword.trim()), "i");
+    }
   }
   // Hết Tìm kiếm
 
@@ -139,25 +140,40 @@ module.exports.createPost = async (req, res) => {
     return;
   }
 
-  if(req.body.position) {
-    req.body.position = parseInt(req.body.position);
-  } else {
-    const totalRecord = await Category.countDocuments({});
-    req.body.position = totalRecord + 1;
+  try {
+    let position = 0;
+    if(req.body.position) {
+      position = parseInt(req.body.position);
+    } else {
+      const totalRecord = await Category.countDocuments({});
+      position = totalRecord + 1;
+    }
+
+    const dataCreate = {
+      name: req.body.name,
+      parent: req.body.parent || "",
+      position: position,
+      status: req.body.status || "active",
+      description: req.body.description || "",
+      avatar: req.file ? req.file.path : "",
+      createdBy: req.account.id,
+      updatedBy: req.account.id
+    };
+
+    const newRecord = new Category(dataCreate);
+    await newRecord.save();
+
+    req.flash("success", "Tạo danh mục thành công!");
+
+    res.json({
+      code: "success"
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Tạo danh mục thất bại!"
+    })
   }
-
-  req.body.createdBy = req.account.id;
-  req.body.updatedBy = req.account.id;
-  req.body.avatar = req.file ? req.file.path : "";
-
-  const newRecord = new Category(req.body);
-  await newRecord.save();
-
-  req.flash("success", "Tạo danh mục thành công!");
-
-  res.json({
-    code: "success"
-  })
 }
 
 module.exports.edit = async (req, res) => {
@@ -201,24 +217,30 @@ module.exports.editPatch = async (req, res) => {
   try {
     const id = req.params.id;
 
+    let position = 0;
     if(req.body.position) {
-      req.body.position = parseInt(req.body.position);
+      position = parseInt(req.body.position);
     } else {
       const totalRecord = await Category.countDocuments({});
-      req.body.position = totalRecord + 1;
+      position = totalRecord + 1;
     }
 
-    req.body.updatedBy = req.account.id;
+    const dataUpdate = {
+      name: req.body.name,
+      parent: req.body.parent || "",
+      position: position,
+      status: req.body.status || "active",
+      description: req.body.description || "",
+      updatedBy: req.account.id
+    };
     if(req.file) {
-      req.body.avatar = req.file.path;
-    } else {
-      delete req.body.avatar;
+      dataUpdate.avatar = req.file.path;
     }
 
     await Category.updateOne({
       _id: id,
       deleted: false
-    }, req.body)
+    }, dataUpdate)
 
     req.flash("success", "Cập nhật danh mục thành công!");
 
@@ -323,12 +345,13 @@ module.exports.trash = async (req, res) => {
   };
 
   // Tìm kiếm
-  if(req.query.keyword) {
-    const keyword = slugify(req.query.keyword, {
-      lower: true
-    });
-    const keywordRegex = new RegExp(keyword);
-    find.slug = keywordRegex;
+  if(req.query.keyword && req.query.keyword.trim()) {
+    const keyword = searchHelper.slugifyVi(req.query.keyword);
+    if(keyword) {
+      find.slug = new RegExp(keyword, "i");
+    } else {
+      find.name = new RegExp(searchHelper.escapeRegex(req.query.keyword.trim()), "i");
+    }
   }
   // Hết Tìm kiếm
 

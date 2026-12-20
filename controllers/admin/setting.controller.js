@@ -5,6 +5,7 @@ const AccountAdmin = require("../../models/account-admin.model");
 const bcrypt = require("bcryptjs");
 
 const permissionConfig = require("../../config/permission");
+const searchHelper = require("../../helpers/search.helper");
 
 module.exports.list = async (req, res) => {
   res.render("admin/pages/setting-list", {
@@ -30,34 +31,52 @@ module.exports.websiteInfoPatch = async (req, res) => {
     return;
   }
 
-  if(req.files && req.files.logo) {
-    req.body.logo = req.files.logo[0].path;
-  } else {
-    delete req.body.logo;
+  try {
+    const dataUpdate = {
+      websiteName: req.body.websiteName,
+      phone: req.body.phone || "",
+      email: req.body.email || "",
+      address: req.body.address || "",
+      heroDesc: req.body.heroDesc || "",
+      bankName: req.body.bankName || "",
+      bankAccountName: req.body.bankAccountName || "",
+      bankAccountNumber: req.body.bankAccountNumber || "",
+      facebook: req.body.facebook || "",
+      instagram: req.body.instagram || "",
+      twitter: req.body.twitter || "",
+      youtube: req.body.youtube || ""
+    };
+
+    if(req.files && req.files.logo) {
+      dataUpdate.logo = req.files.logo[0].path;
+    }
+
+    if(req.files && req.files.favicon) {
+      dataUpdate.favicon = req.files.favicon[0].path;
+    }
+
+    const settingWebsiteInfo = await SettingWebsiteInfo.findOne({});
+
+    if(settingWebsiteInfo) {
+      await SettingWebsiteInfo.updateOne({
+        _id: settingWebsiteInfo.id
+      }, dataUpdate)
+    } else {
+      const newRecord = new SettingWebsiteInfo(dataUpdate);
+      await newRecord.save();
+    }
+
+    req.flash("success", "Cập nhật thành công!")
+
+    res.json({
+      code: "success"
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Cập nhật thất bại!"
+    })
   }
-
-  if(req.files && req.files.favicon) {
-    req.body.favicon = req.files.favicon[0].path;
-  } else {
-    delete req.body.favicon;
-  }
-
-  const settingWebsiteInfo = await SettingWebsiteInfo.findOne({});
-
-  if(settingWebsiteInfo) {
-    await SettingWebsiteInfo.updateOne({
-      _id: settingWebsiteInfo.id
-    }, req.body)
-  } else {
-    const newRecord = new SettingWebsiteInfo(req.body);
-    await newRecord.save();
-  }
-
-  req.flash("success", "Cập nhật thành công!")
-
-  res.json({
-    code: "success"
-  })
 }
 
 module.exports.accountAdminList = async (req, res) => {
@@ -94,7 +113,7 @@ module.exports.accountAdminList = async (req, res) => {
 
   // Tìm kiếm
   if(req.query.keyword) {
-    const keywordRegex = new RegExp(req.query.keyword.trim(), "i");
+    const keywordRegex = new RegExp(searchHelper.escapeRegex(req.query.keyword.trim()), "i");
     find.$or = [
       { fullName: keywordRegex },
       { email: keywordRegex },
@@ -178,35 +197,49 @@ module.exports.accountAdminCreatePost = async (req, res) => {
     return;
   }
 
-  const existAccount = await AccountAdmin.findOne({
-    email: req.body.email,
-    deleted: false
-  })
+  try {
+    const email = req.body.email.trim().toLowerCase();
+    const existAccount = await AccountAdmin.findOne({
+      email: email,
+      deleted: false
+    })
 
-  if(existAccount) {
+    if(existAccount) {
+      res.json({
+        code: "error",
+        message: "Email đã tồn tại trong hệ thống!"
+      })
+      return;
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(req.body.password, salt);
+
+    const newAccount = new AccountAdmin({
+      fullName: req.body.fullName.trim(),
+      email: email,
+      phone: req.body.phone || "",
+      role: req.body.role || "",
+      positionCompany: req.body.positionCompany || "",
+      status: req.body.status || "initial",
+      password: hashedPassword,
+      avatar: req.file ? req.file.path : "",
+      createdBy: req.account.id,
+      updatedBy: req.account.id
+    });
+    await newAccount.save();
+
+    req.flash("success", "Tạo tài khoản quản trị thành công!");
+
+    res.json({
+      code: "success"
+    })
+  } catch (error) {
     res.json({
       code: "error",
-      message: "Email đã tồn tại trong hệ thống!"
+      message: "Tạo tài khoản quản trị thất bại!"
     })
-    return;
   }
-
-  req.body.createdBy = req.account.id;
-  req.body.updatedBy = req.account.id;
-  req.body.avatar = req.file ? req.file.path : "";
-
-  // Mã hóa mật khẩu với bcrypt
-  const salt = await bcrypt.genSalt(10); // Tạo ra chuỗi ngẫu nhiên có 10 ký tự
-  req.body.password = await bcrypt.hash(req.body.password, salt);
-
-  const newAccount = new AccountAdmin(req.body);
-  await newAccount.save();
-
-  req.flash("success", "Tạo tài khoản quản trị thành công!");
-
-  res.json({
-    code: "success"
-  })
 }
 
 module.exports.accountAdminEdit = async (req, res) => {
@@ -247,10 +280,19 @@ module.exports.accountAdminEditPatch = async (req, res) => {
 
   try {
     const id = req.params.id;
+    const email = req.body.email.trim().toLowerCase();
+
+    if(id == req.account.id && req.body.status && req.body.status !== "active") {
+      res.json({
+        code: "error",
+        message: "Không thể tự khóa tài khoản đang đăng nhập!"
+      });
+      return;
+    }
 
     const existEmail = await AccountAdmin.findOne({
       _id: { $ne: id },
-      email: req.body.email,
+      email: email,
       deleted: false
     });
 
@@ -262,25 +304,29 @@ module.exports.accountAdminEditPatch = async (req, res) => {
       return;
     }
 
-    req.body.updatedBy = req.account.id;
+    const dataUpdate = {
+      fullName: req.body.fullName.trim(),
+      email: email,
+      phone: req.body.phone || "",
+      role: req.body.role || "",
+      positionCompany: req.body.positionCompany || "",
+      status: req.body.status || "active",
+      updatedBy: req.account.id
+    };
+
     if(req.file) {
-      req.body.avatar = req.file.path;
-    } else {
-      delete req.body.avatar;
+      dataUpdate.avatar = req.file.path;
     }
-    
-    // Mã hóa mật khẩu với bcrypt
+
     if(req.body.password) {
-      const salt = await bcrypt.genSalt(10); // Tạo salt - Chuỗi ngẫu nhiên có 10 ký tự
-      req.body.password = await bcrypt.hash(req.body.password, salt); // Mã hóa mật khẩu
-    } else {
-      delete req.body.password;
+      const salt = await bcrypt.genSalt(10);
+      dataUpdate.password = await bcrypt.hash(req.body.password, salt);
     }
 
     await AccountAdmin.updateOne({
       _id: id,
       deleted: false
-    }, req.body);
+    }, dataUpdate);
 
     req.flash('success', 'Cập nhật tài khoản quản trị thành công!');
 
@@ -306,6 +352,14 @@ module.exports.accountAdminDeletePatch = async (req, res) => {
 
   try {
     const id = req.params.id;
+
+    if(id == req.account.id) {
+      res.json({
+        code: "error",
+        message: "Không thể tự xóa tài khoản đang đăng nhập!"
+      })
+      return;
+    }
 
     await AccountAdmin.updateOne({
       _id: id
@@ -343,8 +397,18 @@ module.exports.accountAdminChangeMultiPatch = async (req, res) => {
           })
           return;
         }
+        const statusTargetIds = option === "active"
+          ? (ids || [])
+          : (ids || []).filter(item => item != req.account.id);
+        if(statusTargetIds.length === 0) {
+          res.json({
+            code: "error",
+            message: "Không thể tự khóa tài khoản đang đăng nhập!"
+          })
+          return;
+        }
         await AccountAdmin.updateMany({
-          _id: { $in: ids }
+          _id: { $in: statusTargetIds }
         }, {
           status: option
         });
@@ -358,8 +422,16 @@ module.exports.accountAdminChangeMultiPatch = async (req, res) => {
           })
           return;
         }
+        const filteredIds = (ids || []).filter(item => item != req.account.id);
+        if(filteredIds.length === 0) {
+          res.json({
+            code: "error",
+            message: "Không thể tự xóa tài khoản đang đăng nhập!"
+          })
+          return;
+        }
         await AccountAdmin.updateMany({
-          _id: { $in: ids }
+          _id: { $in: filteredIds }
         }, {
           deleted: true,
           deletedBy: req.account.id,
@@ -387,7 +459,7 @@ module.exports.roleList = async (req, res) => {
 
   // Tìm kiếm
   if(req.query.keyword) {
-    const keywordRegex = new RegExp(req.query.keyword.trim(), "i");
+    const keywordRegex = new RegExp(searchHelper.escapeRegex(req.query.keyword.trim()), "i");
     find.name = keywordRegex;
   }
   // Hết Tìm kiếm
@@ -445,17 +517,27 @@ module.exports.roleCreatePost = async (req, res) => {
     return;
   }
 
-  req.body.createdBy = req.account.id;
-  req.body.updatedBy = req.account.id;
+  try {
+    const newRecord = new Role({
+      name: req.body.name,
+      description: req.body.description || "",
+      permissions: Array.isArray(req.body.permissions) ? req.body.permissions : [],
+      createdBy: req.account.id,
+      updatedBy: req.account.id
+    });
+    await newRecord.save();
 
-  const newRecord = new Role(req.body);
-  await newRecord.save();
+    req.flash("success", "Tạo nhóm quyền thành công!");
 
-  req.flash("success", "Tạo nhóm quyền thành công!");
-
-  res.json({
-    code: "success"
-  })
+    res.json({
+      code: "success"
+    })
+  } catch (error) {
+    res.json({
+      code: "error",
+      message: "Tạo nhóm quyền thất bại!"
+    })
+  }
 }
 
 module.exports.roleEdit = async (req, res) => {
@@ -493,12 +575,15 @@ module.exports.roleEditPatch = async (req, res) => {
   try {
     const id = req.params.id;
 
-    req.body.updatedBy = req.account.id;
-
     await Role.updateOne({
       _id: id,
       deleted: false
-    }, req.body)
+    }, {
+      name: req.body.name,
+      description: req.body.description || "",
+      permissions: Array.isArray(req.body.permissions) ? req.body.permissions : [],
+      updatedBy: req.account.id
+    })
 
     req.flash("success", "Cập nhật nhóm quyền thành công!");
 

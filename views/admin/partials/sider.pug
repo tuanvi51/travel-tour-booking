@@ -15,8 +15,15 @@ nav.sider
     if (permissions.includes("coupon-view"))
       li
         a(href=`/${pathAdmin}/coupon/list`) <i class="fa-solid fa-ticket"></i> Mã giảm giá
-    li
-      a(href=`/${pathAdmin}/user/list`) <i class="fa-solid fa-user"></i> Quản lý người dùng
+    if (permissions.includes("user-view"))
+      li
+        a(href=`/${pathAdmin}/user/list`) <i class="fa-solid fa-user"></i> Quản lý người dùng
+    if (permissions.includes("blog-view"))
+      li
+        a(href=`/${pathAdmin}/blog/list`) <i class="fa-solid fa-newspaper"></i> Quản lý tin tức
+    if (permissions.includes("review-view"))
+      li
+        a(href=`/${pathAdmin}/review/list`) <i class="fa-solid fa-star"></i> Quản lý đánh giá
     if (permissions.includes("contact-view"))
       li
         a(href=`/${pathAdmin}/contact/list`) <i class="fa-solid fa-user-group"></i> Thông tin liên hệ

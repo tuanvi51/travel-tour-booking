@@ -1,6 +1,6 @@
 const Tour = require("../../models/tour.model");
 const moment = require("moment");
-const slugify = require('slugify');
+const searchHelper = require("../../helpers/search.helper");
 
 module.exports.list = async (req, res) => {
   const find = {
@@ -15,12 +15,13 @@ module.exports.list = async (req, res) => {
   // Hết Điểm đi
 
   // Điểm đến
-  if(req.query.locationTo) {
-    const keyword = slugify(req.query.locationTo, {
-      lower: true
-    });
-    const keywordRegex = new RegExp(keyword);
-    find.slug = keywordRegex;
+  if(req.query.locationTo && req.query.locationTo.trim()) {
+    const keyword = searchHelper.slugifyVi(req.query.locationTo);
+    if(keyword) {
+      find.slug = new RegExp(keyword, "i");
+    } else {
+      find.name = new RegExp(searchHelper.escapeRegex(req.query.locationTo.trim()), "i");
+    }
   }
   // Hết Điểm đến
 

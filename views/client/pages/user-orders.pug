@@ -1,0 +1,34 @@
+extends ../layouts/default.pug
+
+block main
+  .section-11(style="padding-top: 40px; padding-bottom: 60px;")
+    .container
+      .inner-wrap
+        .inner-head
+          .inner-title Đơn Hàng Của Tôi (#{orderList.length})
+          a.inner-back(href="/user/profile")
+            | Thông tin cá nhân
+            i.fa-solid.fa-angle-right
+        if (orderList.length == 0)
+          p(style="text-align: center; padding: 30px 0;") Bạn chưa có đơn hàng nào. 
+            a(href="/" style="color: #4502C7; font-weight: 600;") Khám phá tour ngay!
+        else
+          each order in orderList
+            div(style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 18px; margin-bottom: 16px; background: #fff;")
+              div(style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid #f3f4f6; padding-bottom: 10px;")
+                div
+                  b(style="color: #4502C7;") Mã đơn: #{order.orderCode}
+                  span(style="margin-left: 12px; color: #6b7280; font-size: 13px;") #{order.createdAtFormat}
+                div(style="display: flex; gap: 8px; flex-wrap: wrap;")
+                  span(style="padding: 3px 10px; border-radius: 999px; font-size: 12px; background: #ede9fe; color: #4502C7;") #{order.paymentMethodName}
+                  span(style="padding: 3px 10px; border-radius: 999px; font-size: 12px; background: #e0f2fe; color: #0369a1;") #{order.paymentStatusName}
+                  span(style="padding: 3px 10px; border-radius: 999px; font-size: 12px; background: #fef3c7; color: #92400e;") #{order.statusName}
+              each item in order.items
+                div(style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;")
+                  img(src=item.avatar alt=item.name style="width: 64px; height: 48px; object-fit: cover; border-radius: 6px;")
+                  div(style="flex: 1;")
+                    div(style="font-weight: 600; color: #25282B;") #{item.name}
+                    div(style="font-size: 13px; color: #6b7280;") NL: #{item.quantityAdult} | TE: #{item.quantityChildren} | EB: #{item.quantityBaby}
+              div(style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f3f4f6;")
+                a(href=`/order/success?orderId=${order.id}&phone=${order.phone}` style="color: #4502C7; font-size: 14px; font-weight: 500;") Xem chi tiết đơn
+                div(style="font-size: 16px; font-weight: 700; color: #4502C7;") Tổng: #{(order.total || 0).toLocaleString("vi-VN")}đ

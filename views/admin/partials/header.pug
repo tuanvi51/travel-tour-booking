@@ -1,12 +1,13 @@
 header.header
   .inner-logo
     a(href=`/${pathAdmin}/dashboard`)
-      span 28
+      span Travel
       span Admin
   .inner-wrap
-    .inner-notify
-      img(src="/admin/assets/images/icon-bell.svg", alt="")
-      span 6
+    if (permissions && (permissions.includes("order-view") || permissions.includes("setting-account-admin-view")))
+      a.inner-notify(href=(permissions.includes("order-view") ? `/${pathAdmin}/order/list?status=initial` : `/${pathAdmin}/setting/account-admin/list?status=initial`) title="Đơn hàng & tài khoản chờ duyệt")
+        img(src="/admin/assets/images/icon-bell.svg", alt="Thông báo")
+        span #{notifyCount || 0}
     .inner-account
       .inner-avatar
         img(src=account.avatar, alt=account.fullName)

@@ -23,29 +23,33 @@ footer.footer
           li
             a(
               target="_blank" 
-              href="#"
+              rel="noopener noreferrer"
+              href=(settingWebsiteInfo.facebook || "https://facebook.com")
               )
               i.fa-brands.fa-facebook
           li
             a(
               target="_blank" 
-              href="#"
+              rel="noopener noreferrer"
+              href=(settingWebsiteInfo.twitter || "https://x.com")
               )
               i.fa-brands.fa-x-twitter
           li
             a(
               target="_blank" 
-              href="#"
+              rel="noopener noreferrer"
+              href=(settingWebsiteInfo.instagram || "https://instagram.com")
               )
               i.fa-brands.fa-instagram
           li
             a(
               target="_blank" 
-              href="#"
+              rel="noopener noreferrer"
+              href=(settingWebsiteInfo.youtube || "https://youtube.com")
               )
               i.fa-brands.fa-youtube
     .inner-bottom
-      .inner-copyright © 2024 28Tech. All rights reserved.
+      .inner-copyright © #{new Date().getFullYear()} #{settingWebsiteInfo.websiteName || "Travel"}. All rights reserved.
       .inner-logo
         a(href="/")
           img(
@@ -55,7 +59,7 @@ footer.footer
       nav.inner-links
         ul
           li
-            a(href="#") Điều khoản dịch vụ
+            a(href="/terms") Điều khoản dịch vụ
           li
-            a(href="#") Chính sách bảo mật
+            a(href="/privacy") Chính sách bảo mật
 // End Footer

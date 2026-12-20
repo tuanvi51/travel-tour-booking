@@ -1,5 +1,6 @@
 const moment = require("moment");
 const AccountAdmin = require("../../models/account-admin.model");
+const User = require("../../models/user.model");
 const Order = require("../../models/order.model");
 const variableConfig = require("../../config/variable");
 
@@ -16,6 +17,10 @@ module.exports.dashboard = async (req, res) => {
     deleted: false
   });
 
+  overview.totalUser = await User.countDocuments({
+    deleted: false
+  });
+
   const orderList = await Order.find({
     deleted: false
   }).sort({
@@ -25,7 +30,7 @@ module.exports.dashboard = async (req, res) => {
   overview.totalOrder = orderList.length;
 
   overview.totalPrice = orderList.reduce((sum, item) => {
-    if(item.status != "cancel") {
+    if(item.status != "cancel" && item.paymentStatus == "paid") {
       return sum + (item.total || 0);
     }
     return sum;
@@ -75,20 +80,22 @@ module.exports.revenueChartPost = async (req, res) => {
     return;
   }
 
-  // Truy vấn tất cả đơn hàng trong tháng hiện tại
+  // Truy vấn tất cả đơn hàng đã thanh toán trong tháng hiện tại
   const ordersCurrentMonth = await Order.find({
     deleted: false,
     status: { $ne: "cancel" },
+    paymentStatus: "paid",
     createdAt: {
       $gte: new Date(currentYear, currentMonth - 1, 1),
       $lt: new Date(currentYear, currentMonth, 1)
     }
   })
 
-  // Truy vấn tất cả đơn hàng trong tháng trước
+  // Truy vấn tất cả đơn hàng đã thanh toán trong tháng trước
   const ordersPreviousMonth = await Order.find({
     deleted: false,
     status: { $ne: "cancel" },
+    paymentStatus: "paid",
     createdAt: {
       $gte: new Date(previousYear, previousMonth - 1, 1),
       $lt: new Date(previousYear, previousMonth, 1)

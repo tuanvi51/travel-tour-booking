@@ -4,25 +4,27 @@
     li
       a(
         target="_blank" 
-        href="#"
+        rel="noopener noreferrer"
+        href=(settingWebsiteInfo.facebook || "https://facebook.com")
         )
         i.fa-brands.fa-facebook-f
     li
       a(
         target="_blank" 
-        href="#"
+        rel="noopener noreferrer"
+        href=(settingWebsiteInfo.instagram || "https://instagram.com")
         )
         i.fa-brands.fa-instagram
     li
       a(
-        target="_blank" 
-        href="#"
+        href=`tel:${(settingWebsiteInfo.phone || "").replace(/[^\d+]/g, "")}`
         )
-        i.fa-brands.fa-viber
+        i.fa-solid.fa-phone
     li
       a(
         target="_blank" 
-        href="#"
+        rel="noopener noreferrer"
+        href=(settingWebsiteInfo.youtube || "https://youtube.com")
         )
         i.fa-brands.fa-youtube
 // End Box Contact

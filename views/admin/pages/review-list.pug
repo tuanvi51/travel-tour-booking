@@ -1,0 +1,88 @@
+extends ../layouts/default.pug
+
+block main
+  if (permissions.includes("review-view"))
+    h1.box-title Quản lý đánh giá
+
+    .section-4
+      .inner-wrap
+        .inner-item.inner-label
+          <i class="fa-solid fa-filter"></i> Bộ lọc
+        .inner-item
+          select(filter-status)
+            option(value="") Trạng thái
+            option(value="active") Hiển thị
+            option(value="hidden") Đã ẩn
+        .inner-item
+          select(filter-rating)
+            option(value="") Số sao
+            option(value="5") 5 sao
+            option(value="4") 4 sao
+            option(value="3") 3 sao
+            option(value="2") 2 sao
+            option(value="1") 1 sao
+        .inner-item.inner-reset(filter-reset)
+          <i class="fa-solid fa-rotate-left"></i> Xóa bộ lọc
+
+    .section-5
+      .inner-wrap
+        .inner-change-status(change-multi data-api=`/${pathAdmin}/review/change-multi`)
+          .inner-item
+            select
+              option(value="") -- Hành động --
+              if (permissions.includes("review-edit"))
+                option(value="active") Hiển thị
+                option(value="hidden") Ẩn đánh giá
+              if (permissions.includes("review-delete"))
+                option(value="delete") Xóa
+          .inner-item
+            button Áp dụng
+        .inner-search
+          <i class="fa-solid fa-magnifying-glass"></i>
+          input(type="text" placeholder="Tìm kiếm tên / nội dung" search)
+
+    .section-6
+      .table-2
+        table
+          thead
+            tr
+              th.inner-center
+                input(type="checkbox" class="inner-check" check-all)
+              th Khách hàng
+              th Tour
+              th.inner-center Số sao
+              th Nhận xét
+              th.inner-center Trạng thái
+              th Thời gian
+              th Hành động
+          tbody
+            each item in reviewList
+              tr
+                td.inner-center
+                  input(type="checkbox" class="inner-check" check-item=item.id)
+                td #{item.fullName}
+                td #{item.tourName}
+                td.inner-center #{item.rating} ★
+                td #{item.comment}
+                td.inner-center
+                  if (item.status == "active")
+                    .badge.badge-green Hiển thị
+                  else
+                    .badge.badge-red Đã ẩn
+                td #{item.createdAtFormat}
+                td
+                  .inner-buttons
+                    if (permissions.includes("review-edit"))
+                      button.inner-edit(button-delete data-api=`/${pathAdmin}/review/change-status/${item.id}` title="Ẩn / Hiện đánh giá")
+                        if (item.status == "active")
+                          <i class="fa-regular fa-eye-slash"></i>
+                        else
+                          <i class="fa-regular fa-eye"></i>
+                    if (permissions.includes("review-delete"))
+                      button.inner-delete(button-delete data-api=`/${pathAdmin}/review/delete/${item.id}`) <i class="fa-regular fa-trash-can"></i>
+
+    .section-7
+      span.inner-label Hiển thị #{pagination.totalRecord > 0 ? pagination.skip + 1 : 0} - #{pagination.skip + reviewList.length} của #{pagination.totalRecord}
+      select.inner-pagination(pagination)
+        - for (let i = 1; i <= pagination.totalPage; i++)
+          option(value=i) Trang #{i}

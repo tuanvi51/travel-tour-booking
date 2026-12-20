@@ -1,0 +1,22 @@
+extends ../layouts/default.pug
+
+block main
+  .section-11(style="padding-top: 40px; padding-bottom: 60px;")
+    .container
+      .inner-wrap(style="max-width: 520px; margin: 0 auto;")
+        .inner-head
+          .inner-title Đăng Nhập Tài Khoản
+          a.inner-back(href="/")
+            | Trang chủ
+            i.fa-solid.fa-angle-right
+        form#user-login-form.user-auth-form
+          .user-form-group
+            label(for="email") Email
+            input#email(type="email" name="email" placeholder="Nhập email của bạn...")
+          .user-form-group
+            label(for="password") Mật khẩu
+            input#password(type="password" name="password" placeholder="Nhập mật khẩu...")
+          button.user-btn-submit(type="submit") Đăng Nhập
+        .user-auth-switch
+          span Chưa có tài khoản? 
+          a(href="/user/register") Đăng ký ngay

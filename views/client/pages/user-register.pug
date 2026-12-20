@@ -1,0 +1,28 @@
+extends ../layouts/default.pug
+
+block main
+  .section-11(style="padding-top: 40px; padding-bottom: 60px;")
+    .container
+      .inner-wrap(style="max-width: 520px; margin: 0 auto;")
+        .inner-head
+          .inner-title Đăng Ký Tài Khoản
+          a.inner-back(href="/")
+            | Trang chủ
+            i.fa-solid.fa-angle-right
+        form#user-register-form.user-auth-form
+          .user-form-group
+            label(for="fullName") Họ và tên
+            input#fullName(type="text" name="fullName" placeholder="Nhập họ tên của bạn...")
+          .user-form-group
+            label(for="email") Email
+            input#email(type="email" name="email" placeholder="Nhập email của bạn...")
+          .user-form-group
+            label(for="phone") Số điện thoại
+            input#phone(type="text" name="phone" placeholder="Ví dụ: 0912345678")
+          .user-form-group
+            label(for="password") Mật khẩu
+            input#password(type="password" name="password" placeholder="Tối thiểu 6 ký tự...")
+          button.user-btn-submit(type="submit") Đăng Ký
+        .user-auth-switch
+          span Đã có tài khoản? 
+          a(href="/user/login") Đăng nhập ngay

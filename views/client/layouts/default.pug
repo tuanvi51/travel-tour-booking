@@ -37,6 +37,9 @@ html(lang="vi")
     - if (messages.success)
       div(class="alert alert-success" alert-time="3000")
         span #{messages.success}
+    - if (messages.error)
+      div(class="alert alert-error" alert-time="4000")
+        span #{messages.error}
 
     include ../partials/header.pug
   

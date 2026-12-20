@@ -60,6 +60,50 @@ module.exports.permissionList = [
     value: "order-trash"
   },
   {
+    label: "Xem người dùng",
+    value: "user-view"
+  },
+  {
+    label: "Sửa người dùng",
+    value: "user-edit"
+  },
+  {
+    label: "Xóa người dùng",
+    value: "user-delete"
+  },
+  {
+    label: "Xem tin tức",
+    value: "blog-view"
+  },
+  {
+    label: "Tạo tin tức",
+    value: "blog-create"
+  },
+  {
+    label: "Sửa tin tức",
+    value: "blog-edit"
+  },
+  {
+    label: "Xóa tin tức",
+    value: "blog-delete"
+  },
+  {
+    label: "Thùng rác tin tức",
+    value: "blog-trash"
+  },
+  {
+    label: "Xem đánh giá",
+    value: "review-view"
+  },
+  {
+    label: "Sửa đánh giá",
+    value: "review-edit"
+  },
+  {
+    label: "Xóa đánh giá",
+    value: "review-delete"
+  },
+  {
     label: "Xem thông tin liên hệ",
     value: "contact-view"
   },

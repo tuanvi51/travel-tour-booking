@@ -93,9 +93,9 @@ block main
                 td
                   img(src=item.avatar class="inner-avatar")
                 td
-                  div NL: #{item.priceNewAdult.toLocaleString("vi-VN")}đ
-                  div TE: #{item.priceNewChildren.toLocaleString("vi-VN")}đ
-                  div EB: #{item.priceNewBaby.toLocaleString("vi-VN")}đ
+                  div NL: #{item.priceNewAdult != null ? item.priceNewAdult.toLocaleString("vi-VN") + "đ" : "Chưa cập nhật"}
+                  div TE: #{item.priceNewChildren != null ? item.priceNewChildren.toLocaleString("vi-VN") + "đ" : "Chưa cập nhật"}
+                  div EB: #{item.priceNewBaby != null ? item.priceNewBaby.toLocaleString("vi-VN") + "đ" : "Chưa cập nhật"}
                 td
                   div NL: #{item.stockAdult}
                   div TE: #{item.stockChildren}

@@ -1,0 +1,27 @@
+extends ../layouts/default.pug
+
+block main
+  .section-11(style="padding-top: 40px; padding-bottom: 60px;")
+    .container
+      .inner-wrap
+        .inner-head
+          .inner-title #{pageTitle}
+          a.inner-back(href="/")
+            | Quay lại trang chủ
+            i.fa-solid.fa-angle-right
+        if (policyType == "terms")
+          div(style="line-height: 1.8; color: #333;")
+            h3 1. Quy định đặt tour và xác nhận chỗ
+            p Khách hàng đặt tour trực tuyến cần cung cấp chính xác họ tên và số điện thoại liên hệ. Số chỗ được giữ ngay sau khi hệ thống xác nhận đơn hàng thành công.
+            h3 2. Thanh toán và mã giảm giá
+            p Hệ thống hỗ trợ thanh toán tiền mặt khi đi tour, chuyển khoản ngân hàng và các ví điện tử (MoMo, ZaloPay, VNPay). Mỗi đơn hàng áp dụng tối đa một mã giảm giá còn hiệu lực.
+            h3 3. Chính sách hủy và hoàn chỗ
+            p Khi yêu cầu hủy tour được xác nhận bởi bộ phận chăm sóc khách hàng, trạng thái đơn hàng sẽ cập nhật và số chỗ trống được tự động mở lại trên hệ thống.
+        else
+          div(style="line-height: 1.8; color: #333;")
+            h3 1. Mục đích thu thập thông tin
+            p #{settingWebsiteInfo.websiteName || "Travel"} thu thập họ tên, email, số điện thoại và địa chỉ nhằm phục vụ quá trình đặt tour, xác nhận lịch trình và hỗ trợ khách hàng.
+            h3 2. Bảo mật dữ liệu
+            p Mật khẩu tài khoản được mã hóa một chiều bằng bcrypt; phiên đăng nhập sử dụng JWT lưu trong cookie HttpOnly nhằm ngăn chặn truy cập trái phép.
+            h3 3. Liên hệ về quyền riêng tư
+            p Mọi yêu cầu chỉnh sửa hoặc xóa dữ liệu cá nhân xin gửi về #{settingWebsiteInfo.email || "contact@travel.com"} hoặc hotline #{settingWebsiteInfo.phone || "0123.456.789"}.

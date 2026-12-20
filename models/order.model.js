@@ -3,6 +3,10 @@ const mongoose = require("mongoose");
 const schema = new mongoose.Schema(
   {
     orderCode: String,
+    userId: {
+      type: String,
+      default: ""
+    },
     fullName: String,
     phone: String,
     note: String,

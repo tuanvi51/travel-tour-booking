@@ -18,7 +18,7 @@ block main
           data-aos-duration="800" 
           data-aos="fade-up"
           )
-          | Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua
+          | #{settingWebsiteInfo.heroDesc || "Đặt tour du lịch trong nước và quốc tế nhanh chóng, lịch trình minh bạch, ưu đãi hấp dẫn mỗi ngày."}
         form.inner-form(
           data-aos-delay="300" 
           data-aos-duration="800" 
@@ -40,33 +40,16 @@ block main
                 i.fa-solid.fa-location-dot
                 | Địa Điểm Hot
               .inner-suggest-list
-                .inner-item
-                  .inner-item-image
-                    img(
-                      alt="" 
-                      src="/assets/images/product-1.jpg"
-                      )
-                  .inner-item-content
-                    .inner-item-title Nhật Bản
-                    .inner-item-desc 50 tours
-                .inner-item
-                  .inner-item-image
-                    img(
-                      alt="" 
-                      src="/assets/images/product-2.jpg"
-                      )
-                  .inner-item-content
-                    .inner-item-title Phú Quốc
-                    .inner-item-desc 50 tours
-                .inner-item
-                  .inner-item-image
-                    img(
-                      alt="" 
-                      src="/assets/images/product-3.jpg"
-                      )
-                  .inner-item-content
-                    .inner-item-title Singapore
-                    .inner-item-desc 50 tours
+                each dest in hotDestinations
+                  .inner-item
+                    .inner-item-image
+                      img(
+                        alt=dest.name 
+                        src=dest.avatar
+                        )
+                    .inner-item-content
+                      .inner-item-title #{dest.name}
+                      .inner-item-desc #{dest.tourCount} tours
           .inner-box.inner-user
             .inner-input-group
               img.inner-icon(src="/assets/images/icon-user.svg")
@@ -114,10 +97,10 @@ block main
       .inner-wrap
         .inner-info
           h2.inner-title
-            | ƯU ĐÃI 2024
+            | ƯU ĐÃI #{currentYear}
             br
             | TOUR GIỜ CHÓT
-          .inner-desc Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+          .inner-desc Săn ngay các hành trình khởi hành gần với mức giá ưu đãi giới hạn chỉ có tại Travel.
           .inner-clock-title Kết thúc sau
           .inner-clock-number(clock-expire=clockExpire)
             span.inner-item
@@ -134,7 +117,7 @@ block main
               .inner-label Giây
           .inner-discount-title GIẢM ĐẾN
           .inner-discount-price
-            | 990.000
+            | #{(maxDiscountAmount || 0).toLocaleString("vi-VN")}
             span.inner-unit đ
         .inner-list
           .swiper.swiper-section-2
@@ -161,30 +144,30 @@ block main
         .swiper-wrapper
           .swiper-slide
             .inner-item
-              a(href="#")
+              a(href=(categorySection4 ? `/category/${categorySection4.slug}` : "/search"))
                 img(
-                  alt="" 
+                  alt="Khuyến mại tour trong nước" 
                   src="/assets/images/banner-1.png"
                   )
           .swiper-slide
             .inner-item
-              a(href="#")
+              a(href=(categorySection6 ? `/category/${categorySection6.slug}` : "/search"))
                 img(
-                  alt="" 
+                  alt="Khuyến mại tour nước ngoài" 
                   src="/assets/images/banner-2.png"
                   )
           .swiper-slide
             .inner-item
-              a(href="#")
+              a(href="/search?sort=price-asc")
                 img(
-                  alt="" 
+                  alt="Tour Tây Âu ưu đãi" 
                   src="/assets/images/banner-3.png"
                   )
           .swiper-slide
             .inner-item
-              a(href="#")
+              a(href="/search?sort=views-desc")
                 img(
-                  alt="" 
+                  alt="Tour nổi bật" 
                   src="/assets/images/banner-3.png"
                   )
         .swiper-pagination
@@ -217,9 +200,9 @@ block main
     )
     .container
       .inner-image
-        a(href="#")
+        a(href=(categorySection4 ? `/category/${categorySection4.slug}` : "/search"))
           img(
-            alt="" 
+            alt="Ưu đãi tour trong nước" 
             src="/assets/images/banner-4.png"
             )
   // End Section 5
@@ -251,9 +234,9 @@ block main
     )
     .container
       .inner-image
-        a(href="#")
+        a(href=(categorySection6 ? `/category/${categorySection6.slug}` : "/search"))
           img(
-            alt="" 
+            alt="Ưu đãi tour châu Âu" 
             src="/assets/images/banner-5.png"
             )
   // End Section 7
@@ -270,56 +253,28 @@ block main
         data-aos-duration="800" 
         data-aos="fade-up"
         )
-        .blog-item
-          a(href="#")
-            .inner-image
-              img(
-                alt="" 
-                src="/assets/images/blog-1.jpg"
-                )
-            .inner-content
-              .inner-date 23/05/2024
-              h3.inner-title Homestay “cổ tích” giữa Đà Lạt mộng mơ
-        .blog-item-2
-          a(href="#")
-            .inner-image
-              img(
-                alt="" 
-                src="/assets/images/blog-2.jpg"
-                )
-            .inner-content
-              .inner-date 23/05/2024
-              h3.inner-title Top 5 điểm check in độc đáo tại Singapore
-              .inner-desc
-                | Nếu bạn nghĩ du lịch Singapore rất nhàm chán vì chỉ mãi quanh quẩn trong những khối bê tông vô cảm thì bạn “chắc chưa?”. Tuy đảo quốc Sư Tử không phải là một quốc gia rộng lớn nhưng các địa điểm du lịch tại Singapore chưa từng đánh mất sức hút đối với cộng đồng xê dịch quốc tế.
-        .blog-item
-          a(href="#")
-            .inner-image
-              img(
-                alt="" 
-                src="/assets/images/blog-3.jpg"
-                )
-            .inner-content
-              .inner-date 23/05/2024
-              h3.inner-title Đặc sản không thể bỏ qua khi đến với Đà Nẵng - Hội An
-        .blog-item
-          a(href="#")
-            .inner-image
-              img(
-                alt="" 
-                src="/assets/images/blog-4.jpg"
-                )
-            .inner-content
-              .inner-date 23/05/2024
-              h3.inner-title Đảo Phú Quý Bình Thuận hot trend năm 2024
-        .blog-item
-          a(href="#")
-            .inner-image
-              img(
-                alt="" 
-                src="/assets/images/blog-5.jpg"
-                )
-            .inner-content
-              .inner-date 23/05/2024
-              h3.inner-title Trekking cắm trại tại Đà Lạt- Cảm nhận Đà Lạt qua từng bước chân
+        each item, idx in blogListSection8
+          if (idx == 1)
+            .blog-item-2
+              a(href=`/blog/detail/${item.slug}`)
+                .inner-image
+                  img(
+                    alt=item.title
+                    src=(item.avatar || "/assets/images/blog-2.jpg")
+                    )
+                .inner-content
+                  .inner-date #{item.createdAtFormat}
+                  h3.inner-title #{item.title}
+                  .inner-desc #{item.description}
+          else
+            .blog-item
+              a(href=`/blog/detail/${item.slug}`)
+                .inner-image
+                  img(
+                    alt=item.title
+                    src=(item.avatar || "/assets/images/blog-1.jpg")
+                    )
+                .inner-content
+                  .inner-date #{item.createdAtFormat}
+                  h3.inner-title #{item.title}
   // End Section 8

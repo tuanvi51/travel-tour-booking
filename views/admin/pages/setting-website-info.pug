@@ -17,6 +17,30 @@ block main
       .inner-group
         label(class="inner-label" for="address") Địa chỉ
         input(type="text" id="address" name="address" value=settingWebsiteInfo.address)
+      .inner-group.inner-two-col
+        label(class="inner-label" for="heroDesc") Mô tả giới thiệu trang chủ
+        textarea(id="heroDesc" name="heroDesc" rows="3") #{settingWebsiteInfo.heroDesc || ""}
+      .inner-group
+        label(class="inner-label" for="bankName") Ngân hàng chuyển khoản
+        input(type="text" id="bankName" name="bankName" value=(settingWebsiteInfo.bankName || ""))
+      .inner-group
+        label(class="inner-label" for="bankAccountName") Tên chủ tài khoản
+        input(type="text" id="bankAccountName" name="bankAccountName" value=(settingWebsiteInfo.bankAccountName || ""))
+      .inner-group
+        label(class="inner-label" for="bankAccountNumber") Số tài khoản
+        input(type="text" id="bankAccountNumber" name="bankAccountNumber" value=(settingWebsiteInfo.bankAccountNumber || ""))
+      .inner-group
+        label(class="inner-label" for="facebook") Facebook URL
+        input(type="text" id="facebook" name="facebook" value=(settingWebsiteInfo.facebook || ""))
+      .inner-group
+        label(class="inner-label" for="instagram") Instagram URL
+        input(type="text" id="instagram" name="instagram" value=(settingWebsiteInfo.instagram || ""))
+      .inner-group
+        label(class="inner-label" for="twitter") X / Twitter URL
+        input(type="text" id="twitter" name="twitter" value=(settingWebsiteInfo.twitter || ""))
+      .inner-group
+        label(class="inner-label" for="youtube") YouTube URL
+        input(type="text" id="youtube" name="youtube" value=(settingWebsiteInfo.youtube || ""))
       .inner-group
         label(class="inner-label" for="logo") Logo
         div(class="inner-upload-image" image-default=settingWebsiteInfo.logo)

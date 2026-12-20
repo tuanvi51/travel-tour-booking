@@ -6,6 +6,7 @@ const Coupon = require("../../models/coupon.model");
 const variableConfig = require("../../config/variable");
 const gererateHelper = require("../../helpers/generate.helper");
 const sortHelper = require("../../helpers/sort.helper");
+const tourHelper = require("../../helpers/tour.helper");
 
 const axios = require('axios').default; // npm install axios
 const CryptoJS = require('crypto-js'); // npm install crypto-js
@@ -13,6 +14,9 @@ const crypto = require("crypto");
 const moment = require("moment");
 
 module.exports.createPost = async (req, res) => {
+  const deductedTours = [];
+  let couponDeductedId = null;
+
   try {
     const orderCode = "OD" + gererateHelper.generateRandomNumber(10);
     const itemsFinal = [];
@@ -46,6 +50,34 @@ module.exports.createPost = async (req, res) => {
         return;
       }
 
+      if(infoTour.departureDate && moment(infoTour.departureDate).isBefore(moment().startOf("date"))) {
+        res.json({
+          code: "error",
+          message: `Tour ${infoTour.name} đã qua ngày khởi hành, vui lòng chọn tour khác!`
+        });
+        return;
+      }
+
+      if(!tourHelper.hasPrices(infoTour)) {
+        res.json({
+          code: "error",
+          message: `Tour ${infoTour.name} chưa cập nhật giá, vui lòng chọn tour khác!`
+        });
+        return;
+      }
+
+      const locationFrom = String(item.locationFrom ?? "").trim();
+      if(Array.isArray(infoTour.locations) && infoTour.locations.length > 0) {
+        const validLocations = infoTour.locations.map(loc => String(loc));
+        if(!locationFrom || !validLocations.includes(locationFrom)) {
+          res.json({
+            code: "error",
+            message: `Vui lòng chọn điểm khởi hành hợp lệ cho tour ${infoTour.name}!`
+          });
+          return;
+        }
+      }
+
       if(infoTour.stockAdult < quantityAdult || infoTour.stockChildren < quantityChildren || infoTour.stockBaby < quantityBaby) {
         res.json({
           code: "error",
@@ -56,7 +88,7 @@ module.exports.createPost = async (req, res) => {
 
       itemsFinal.push({
         tourId: infoTour.id,
-        locationFrom: item.locationFrom || "",
+        locationFrom: locationFrom,
         quantityAdult: quantityAdult,
         quantityChildren: quantityChildren,
         quantityBaby: quantityBaby,
@@ -143,10 +175,15 @@ module.exports.createPost = async (req, res) => {
       couponApplied = coupon;
     }
 
-    // Trừ tồn kho các tour sau khi đã kiểm tra hợp lệ toàn bộ
+    // Trừ tồn kho các tour theo điều kiện nguyên tử để tránh âm kho khi đặt đồng thời
     for (const u of tourUpdates) {
-      await Tour.updateOne({
-        _id: u.tourId
+      const updateResult = await Tour.updateOne({
+        _id: u.tourId,
+        status: "active",
+        deleted: false,
+        stockAdult: { $gte: u.quantityAdult },
+        stockChildren: { $gte: u.quantityChildren },
+        stockBaby: { $gte: u.quantityBaby }
       }, {
         $inc: {
           stockAdult: -u.quantityAdult,
@@ -154,15 +191,54 @@ module.exports.createPost = async (req, res) => {
           stockBaby: -u.quantityBaby
         }
       });
+
+      if(updateResult.modifiedCount === 0) {
+        for (const prev of deductedTours) {
+          await Tour.updateOne({ _id: prev.tourId }, {
+            $inc: {
+              stockAdult: prev.quantityAdult,
+              stockChildren: prev.quantityChildren,
+              stockBaby: prev.quantityBaby
+            }
+          });
+        }
+        res.json({
+          code: "error",
+          message: "Số lượng chỗ còn lại của tour vừa thay đổi, vui lòng kiểm tra lại giỏ hàng!"
+        });
+        return;
+      }
+
+      deductedTours.push(u);
     }
 
-    // Trừ số lượng mã giảm giá (nếu có)
+    // Trừ số lượng mã giảm giá (nếu có) theo điều kiện nguyên tử
     if(couponApplied) {
-      await Coupon.updateOne({
-        _id: couponApplied.id
+      const couponUpdate = await Coupon.updateOne({
+        _id: couponApplied.id,
+        quantity: { $gte: 1 }
       }, {
         $inc: { quantity: -1 }
       });
+
+      if(couponUpdate.modifiedCount === 0) {
+        for (const prev of deductedTours) {
+          await Tour.updateOne({ _id: prev.tourId }, {
+            $inc: {
+              stockAdult: prev.quantityAdult,
+              stockChildren: prev.quantityChildren,
+              stockBaby: prev.quantityBaby
+            }
+          });
+        }
+        deductedTours.length = 0;
+        res.json({
+          code: "error",
+          message: "Mã giảm giá đã hết lượt sử dụng!"
+        });
+        return;
+      }
+      couponDeductedId = couponApplied.id;
     }
 
     // Thanh toán
@@ -170,6 +246,7 @@ module.exports.createPost = async (req, res) => {
 
     const newRecord = new Order({
       orderCode: orderCode,
+      userId: req.user ? req.user.id : "",
       fullName: req.body.fullName,
       phone: req.body.phone,
       note: req.body.note || "",
@@ -191,6 +268,24 @@ module.exports.createPost = async (req, res) => {
     })
   } catch (error) {
     console.log(error);
+
+    // Hoàn tồn kho & lượt mã giảm giá nếu lỗi xảy ra sau khi đã trừ
+    for (const prev of deductedTours) {
+      try {
+        await Tour.updateOne({ _id: prev.tourId }, {
+          $inc: {
+            stockAdult: prev.quantityAdult,
+            stockChildren: prev.quantityChildren,
+            stockBaby: prev.quantityBaby
+          }
+        });
+      } catch (e) {}
+    }
+    if (couponDeductedId) {
+      try {
+        await Coupon.updateOne({ _id: couponDeductedId }, { $inc: { quantity: 1 } });
+      } catch (e) {}
+    }
 
     res.json({
       code: "error",
@@ -236,12 +331,12 @@ module.exports.success = async (req, res) => {
 
       item.departureDateFormat = moment(item.departureDate).format("DD/MM/YYYY");
 
-      const city = await City.findOne({
-        _id: item.locationFrom
-      })
-
-      if(city) {
-        item.locationFromName = city.name;
+      const locationFrom = String(item.locationFrom ?? "").trim();
+      if(locationFrom) {
+        const city = await City.findById(locationFrom);
+        if(city) {
+          item.locationFromName = city.name;
+        }
       }
     }
 
@@ -256,10 +351,11 @@ module.exports.success = async (req, res) => {
 }
 
 module.exports.paymentZaloPay = async (req, res) => {
+  let orderDetail = null;
   try {
     const orderId = req.query.orderId;
   
-    const orderDetail = await Order.findOne({
+    orderDetail = await Order.findOne({
       _id: orderId,
       paymentStatus: "unpaid",
       deleted: false
@@ -305,10 +401,16 @@ module.exports.paymentZaloPay = async (req, res) => {
     if(response.data.return_code == 1) {
       res.redirect(response.data.order_url);
     } else {
-      res.redirect("/");
+      req.flash("error", "Không thể khởi tạo thanh toán ZaloPay lúc này, đơn hàng của bạn vẫn được lưu!");
+      res.redirect(`/order/success?orderId=${orderDetail.id}&phone=${orderDetail.phone}`);
     }
   } catch (error) {
-    res.redirect("/");
+    req.flash("error", "Khởi tạo thanh toán ZaloPay thất bại!");
+    if (orderDetail) {
+      res.redirect(`/order/success?orderId=${orderDetail.id}&phone=${orderDetail.phone}`);
+    } else {
+      res.redirect("/");
+    }
   }
 }
 
@@ -359,10 +461,11 @@ module.exports.paymentZaloPayResultPost = async (req, res) => {
 }
 
 module.exports.paymentVNPay = async (req, res) => {
+  let orderDetail = null;
   try {
     const orderId = req.query.orderId;
   
-    const orderDetail = await Order.findOne({
+    orderDetail = await Order.findOne({
       _id: orderId,
       paymentStatus: "unpaid",
       deleted: false
@@ -384,6 +487,12 @@ module.exports.paymentVNPay = async (req, res) => {
     let tmnCode = process.env.VNPAY_CODE;
     let secretKey = process.env.VNPAY_SECRET;
     let vnpUrl = process.env.VNPAY_URL;
+
+    if(!tmnCode || !secretKey || !vnpUrl) {
+      req.flash("error", "Cổng thanh toán VNPay chưa được cấu hình, vui lòng chọn phương thức khác hoặc liên hệ hỗ trợ!");
+      res.redirect(`/order/success?orderId=${orderDetail.id}&phone=${orderDetail.phone}`);
+      return;
+    }
     let returnUrl = `${process.env.DOMAIN_WEBSITE}/order/payment-vnpay-result`;
     let orderIdVNP = `${orderId}-${Date.now()}`;
     let amount = orderDetail.total;
@@ -419,7 +528,12 @@ module.exports.paymentVNPay = async (req, res) => {
 
     res.redirect(vnpUrl)
   } catch (error) {
-    res.redirect("/");
+    req.flash("error", "Khởi tạo thanh toán VNPay thất bại!");
+    if (orderDetail) {
+      res.redirect(`/order/success?orderId=${orderDetail.id}&phone=${orderDetail.phone}`);
+    } else {
+      res.redirect("/");
+    }
   }
 }
 
@@ -428,20 +542,28 @@ module.exports.paymentVNPayResult = async (req, res) => {
     let vnp_Params = { ...req.query };
 
     let secureHash = vnp_Params['vnp_SecureHash'];
+    let secretKey = process.env.VNPAY_SECRET;
+
+    if (!secretKey || !secureHash || !vnp_Params['vnp_TxnRef']) {
+      res.redirect("/");
+      return;
+    }
 
     delete vnp_Params['vnp_SecureHash'];
     delete vnp_Params['vnp_SecureHashType'];
 
     vnp_Params = sortHelper.sortObject(vnp_Params);
 
-    let secretKey = process.env.VNPAY_SECRET;
-
     let querystring = require('qs');
     let signData = querystring.stringify(vnp_Params, { encode: false });
     let hmac = crypto.createHmac("sha512", secretKey);
     let signed = hmac.update(Buffer.from(signData, 'utf-8')).digest("hex");
+
+    const sigBuf = Buffer.from(String(secureHash), "utf-8");
+    const expectedBuf = Buffer.from(signed, "utf-8");
+    const isSignatureValid = sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf);
     
-    if(secureHash === signed){
+    if(isSignatureValid){
       if(vnp_Params["vnp_ResponseCode"] == "00" && vnp_Params["vnp_TransactionStatus"] == "00") {
         const [ orderId ] = vnp_Params["vnp_TxnRef"].split("-");
 
@@ -475,10 +597,11 @@ module.exports.paymentVNPayResult = async (req, res) => {
 }
 
 module.exports.paymentMoMo = async (req, res) => {
+  let orderDetail = null;
   try {
     const orderId = req.query.orderId;
 
-    const orderDetail = await Order.findOne({
+    orderDetail = await Order.findOne({
       _id: orderId,
       paymentStatus: "unpaid",
       deleted: false
@@ -537,11 +660,17 @@ module.exports.paymentMoMo = async (req, res) => {
     if(response.data && response.data.resultCode == 0 && response.data.payUrl) {
       res.redirect(response.data.payUrl);
     } else {
-      res.redirect("/");
+      req.flash("error", "Không thể khởi tạo thanh toán MoMo lúc này, đơn hàng của bạn vẫn được lưu!");
+      res.redirect(`/order/success?orderId=${orderDetail.id}&phone=${orderDetail.phone}`);
     }
   } catch (error) {
     console.log(error);
-    res.redirect("/");
+    req.flash("error", "Khởi tạo thanh toán MoMo thất bại!");
+    if (orderDetail) {
+      res.redirect(`/order/success?orderId=${orderDetail.id}&phone=${orderDetail.phone}`);
+    } else {
+      res.redirect("/");
+    }
   }
 }
 

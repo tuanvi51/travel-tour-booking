@@ -1,0 +1,37 @@
+extends ../layouts/default.pug
+
+block main
+  if (permissions.includes("blog-edit"))
+    h1.box-title Chỉnh sửa bài viết
+
+    .section-8
+      form#blog-edit-form
+        .inner-group(style="display: none;")
+          input(type="text" id="id" name="id" value=blogDetail.id)
+        .inner-group.inner-two-col
+          label.inner-label(for="title") Tiêu đề
+          input(type="text" id="title" name="title" value=blogDetail.title)
+        .inner-group
+          label.inner-label(for="status") Trạng thái
+          select(id="status" name="status")
+            option(value="active" selected=(blogDetail.status == "active")) Hoạt động
+            option(value="inactive" selected=(blogDetail.status == "inactive")) Tạm dừng
+        .inner-group
+          label.inner-label(for="featured") Nổi bật (hiện lớn ở trang chủ)
+          select(id="featured" name="featured")
+            option(value="false" selected=(!blogDetail.featured)) Thường
+            option(value="true" selected=(blogDetail.featured)) Nổi bật
+        .inner-group.inner-two-col
+          label.inner-label(for="avatar") Ảnh đại diện
+          div.inner-upload-image(image-default=blogDetail.avatar)
+            input(type="file" id="avatar" accept="image/*" filepond-image name="avatar")
+        .inner-group.inner-two-col
+          label.inner-label(for="description") Mô tả ngắn
+          textarea(id="description" name="description" rows="3") #{blogDetail.description}
+        .inner-group.inner-two-col
+          label.inner-label(for="content") Nội dung chi tiết
+          textarea(id="content" name="content" textarea-mce) #{blogDetail.content}
+        .inner-button.inner-two-col
+          button Cập nhật
+      .inner-back
+        a(href=`/${pathAdmin}/blog/list`) Quay lại danh sách

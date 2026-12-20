@@ -10,6 +10,8 @@ const settingRoutes = require("./setting.route");
 const profileRoutes = require("./profile.route");
 const uploadRoutes = require("./upload.route");
 const couponRoutes = require("./coupon.route");
+const blogRoutes = require("./blog.route");
+const reviewRoutes = require("./review.route");
 
 const authMiddleware = require("../../middlewares/admin/auth.middleware");
 
@@ -33,6 +35,8 @@ router.use('/setting', authMiddleware.verifyToken, settingRoutes)
 router.use('/profile', authMiddleware.verifyToken, profileRoutes)
 router.use('/upload', authMiddleware.verifyToken, uploadRoutes)
 router.use('/coupon', authMiddleware.verifyToken, couponRoutes)
+router.use('/blog', authMiddleware.verifyToken, blogRoutes)
+router.use('/review', authMiddleware.verifyToken, reviewRoutes)
 
 router.get('/{*splat}', authMiddleware.verifyToken, (req, res) => {
   res.render("admin/pages/error-404", {

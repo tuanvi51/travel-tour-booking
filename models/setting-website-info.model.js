@@ -6,6 +6,14 @@ const schema = new mongoose.Schema(
     phone: String,
     email: String,
     address: String,
+    heroDesc: String,
+    bankName: String,
+    bankAccountName: String,
+    bankAccountNumber: String,
+    facebook: String,
+    instagram: String,
+    twitter: String,
+    youtube: String,
     logo: String,
     favicon: String
   }

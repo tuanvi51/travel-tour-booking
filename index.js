@@ -21,6 +21,7 @@ app.set('view engine', 'pug');
 
 // Thiết lập thư mục chứa file tĩnh của Frontend
 app.use(express.static(path.join(__dirname, "public")));
+app.use("/admin/assets/tinymce", express.static(path.join(__dirname, "node_modules", "tinymce")));
 
 // Tạo biến toàn cục trong file PUG
 app.locals.pathAdmin = variableConfig.pathAdmin;

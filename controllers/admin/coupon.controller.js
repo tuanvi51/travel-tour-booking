@@ -1,6 +1,7 @@
 const moment = require("moment");
 const Coupon = require("../../models/coupon.model");
 const AccountAdmin = require("../../models/account-admin.model");
+const searchHelper = require("../../helpers/search.helper");
 
 module.exports.list = async (req, res) => {
   const find = {
@@ -15,7 +16,7 @@ module.exports.list = async (req, res) => {
 
   // Tìm kiếm
   if(req.query.keyword) {
-    const keywordRegex = new RegExp(req.query.keyword.trim(), "i");
+    const keywordRegex = new RegExp(searchHelper.escapeRegex(req.query.keyword.trim()), "i");
     find.$or = [
       { code: keywordRegex },
       { name: keywordRegex }

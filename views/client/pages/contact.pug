@@ -1,0 +1,44 @@
+extends ../layouts/default.pug
+
+block main
+  .section-11(style="padding-top: 40px; padding-bottom: 60px;")
+    .container
+      .inner-wrap
+        .inner-head
+          .inner-title Liên Hệ Với Chúng Tôi
+          a.inner-back(href="/")
+            | Quay lại trang chủ
+            i.fa-solid.fa-angle-right
+        div(style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-bottom: 30px;")
+          div(style="background: #F8F8F8; padding: 20px; border-radius: 10px;")
+            h3(style="margin-top: 0; color: #4502C7;") Thông Tin Văn Phòng
+            if (settingWebsiteInfo.websiteName)
+              p
+                b Đơn vị: 
+                | #{settingWebsiteInfo.websiteName}
+            if (settingWebsiteInfo.phone)
+              p
+                i.fa-solid.fa-phone(style="color: #4502C7; margin-right: 8px;")
+                | #{settingWebsiteInfo.phone}
+            if (settingWebsiteInfo.email)
+              p
+                i.fa-solid.fa-envelope(style="color: #4502C7; margin-right: 8px;")
+                | #{settingWebsiteInfo.email}
+            if (settingWebsiteInfo.address)
+              p
+                i.fa-solid.fa-building(style="color: #4502C7; margin-right: 8px;")
+                | #{settingWebsiteInfo.address}
+          div(style="background: #F8F8F8; padding: 20px; border-radius: 10px;")
+            h3(style="margin-top: 0; color: #4502C7;") Đăng Ký Nhận Tư Vấn & Ưu Đãi
+            p Để lại email của bạn, đội ngũ tư vấn sẽ gửi lịch trình và khuyến mại mới nhất.
+            form#contact-page-form(style="display: flex; gap: 10px; flex-wrap: wrap;")
+              input#contact-page-email(
+                type="email"
+                name="email"
+                placeholder="Nhập email của bạn..."
+                style="flex: 1; min-width: 200px; height: 42px; padding: 0 14px; border: 1px solid #ddd; border-radius: 8px;"
+              )
+              button(
+                type="submit"
+                style="height: 42px; padding: 0 20px; background: #4502C7; color: #fff; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer;"
+              ) Gửi Đăng Ký

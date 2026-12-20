@@ -44,6 +44,39 @@ block main
                 .inner-item
                   .inner-title #{item.title}
                   .inner-content !{item.description}
+          .box-tour-reviews(style="margin-top: 30px; background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);")
+            h3(style="margin-top: 0; margin-bottom: 16px; color: #4502C7; font-size: 20px;") Đánh Giá Từ Khách Hàng (#{tourDetail.ratingTotal || 0})
+            form#review-form.user-auth-form(data-slug=tourDetail.slug style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid #eee;")
+              .user-form-group
+                label(for="review-fullName") Họ và tên
+                input#review-fullName(type="text" name="fullName" value=(user ? user.fullName : "") placeholder="Nhập tên của bạn...")
+              .user-form-group
+                label(for="review-rating") Chọn số sao
+                select#review-rating(name="rating" style="width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;")
+                  option(value="5") ★★★★★ - Tuyệt vời (5 sao)
+                  option(value="4") ★★★★☆ - Rất tốt (4 sao)
+                  option(value="3") ★★★☆☆ - Hài lòng (3 sao)
+                  option(value="2") ★★☆☆☆ - Bình thường (2 sao)
+                  option(value="1") ★☆☆☆☆ - Cần cải thiện (1 sao)
+              .user-form-group
+                label(for="review-comment") Nhận xét của bạn
+                textarea#review-comment(name="comment" rows="3" placeholder="Chia sẻ trải nghiệm thực tế của bạn về tour này...")
+              button.user-btn-submit(type="submit" style="max-width: 220px;") Gửi Đánh Giá
+            if (reviewList && reviewList.length > 0)
+              each rv in reviewList
+                div(style="padding: 14px 0; border-bottom: 1px solid #f3f4f6;")
+                  div(style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;")
+                    b(style="color: #25282B;") #{rv.fullName}
+                    span(style="font-size: 12px; color: #6b7280;") #{rv.createdAtFormat}
+                  div(style="color: #f59e0b; font-size: 13px; margin-bottom: 6px;")
+                    - for (let i = 1; i <= 5; i++)
+                      if (i <= rv.rating)
+                        i.fa-solid.fa-star
+                      else
+                        i.fa-regular.fa-star
+                  p(style="margin: 0; font-size: 14px; color: #374151; line-height: 1.6;") #{rv.comment}
+            else
+              p(style="color: #6b7280; margin: 0;") Chưa có đánh giá nào cho tour này. Hãy là người đầu tiên chia sẻ cảm nhận!
         .inner-right
           .box-tour-detail
             .inner-title-main Chuyến Đi Của Bạn
@@ -57,17 +90,22 @@ block main
                 .inner-title #{tourDetail.name}
                 .inner-rating
                   .inner-stars
-                    i.fa-solid.fa-star
-                    i.fa-solid.fa-star
-                    i.fa-solid.fa-star
-                    i.fa-solid.fa-star
-                    i.fa-solid.fa-star
-                  .inner-number 500 lượt đánh giá
+                    - const roundedStars = Math.round(tourDetail.ratingAvg || 0);
+                    - for (let i = 1; i <= 5; i++)
+                      if (i <= roundedStars)
+                        i.fa-solid.fa-star
+                      else
+                        i.fa-regular.fa-star
+                  .inner-number
+                    if (tourDetail.ratingTotal > 0)
+                      | #{tourDetail.ratingAvg}/5 (#{tourDetail.ratingTotal} lượt đánh giá)
+                    else
+                      | Chưa có đánh giá
             .inner-meta
               //- .inner-item
               //-   i.fa-solid.fa-ticket-simple
               //-   span Mã Tour:
-              //-   span.inner-highlight 28T00001
+              //-   span.inner-highlight TR00001
               .inner-item
                 i.fa-solid.fa-calendar-days
                 span Thời Gian:
@@ -79,12 +117,14 @@ block main
               .inner-item
                 i.fa-solid.fa-calendar-days
                 span Ngày Khởi Hành:
-                span.inner-highlight #{tourDetail.departureDateFormat}
+                span.inner-highlight #{tourDetail.departureDate ? tourDetail.departureDateFormat : "Chưa cập nhật"}
             .inner-form
               label.inner-label Khởi Hành Tại:
               select(location-from)
                 each item in cityList
                   option(value=item.id) #{item.name}
+                else
+                  option(value="") Chưa cập nhật
             .inner-quantity
               label.inner-label Số Lượng Hành Khách
               .inner-list
@@ -92,17 +132,18 @@ block main
                   .inner-item-label Người lớn:
                   .inner-item-input
                     input(
-                      value="1" 
+                      value=(tourDetail.hasPrices ? 1 : 0)
                       min="0" 
                       max=tourDetail.stockAdult
                       type="number"
                       input-stock-adult
                       price=tourDetail.priceNewAdult
+                      disabled=!tourDetail.hasPrices
                       )
                   .inner-item-price
-                    span(stock-adult) 1
+                    span(stock-adult) #{tourDetail.hasPrices ? 1 : 0}
                     span x
-                    span.inner-highlight #{tourDetail.priceNewAdult.toLocaleString("vi-VN")}
+                    span.inner-highlight #{Number.isFinite(tourDetail.priceNewAdult) && tourDetail.priceNewAdult >= 0 ? tourDetail.priceNewAdult.toLocaleString("vi-VN") : "Chưa cập nhật"}
                 .inner-item
                   .inner-item-label Trẻ em:
                   .inner-item-input
@@ -113,11 +154,12 @@ block main
                       type="number"
                       input-stock-children
                       price=tourDetail.priceNewChildren
+                      disabled=!tourDetail.hasPrices
                       )
                   .inner-item-price
                     span(stock-children) 0
                     span x
-                    span.inner-highlight #{tourDetail.priceNewChildren.toLocaleString("vi-VN")}
+                    span.inner-highlight #{Number.isFinite(tourDetail.priceNewChildren) && tourDetail.priceNewChildren >= 0 ? tourDetail.priceNewChildren.toLocaleString("vi-VN") : "Chưa cập nhật"}
                 .inner-item
                   .inner-item-label Em bé:
                   .inner-item-input
@@ -128,15 +170,24 @@ block main
                       type="number"
                       input-stock-baby
                       price=tourDetail.priceNewBaby
+                      disabled=!tourDetail.hasPrices
                       )
                   .inner-item-price
                     span(stock-baby) 0
                     span x
-                    span.inner-highlight #{tourDetail.priceNewBaby.toLocaleString("vi-VN")}
+                    span.inner-highlight #{Number.isFinite(tourDetail.priceNewBaby) && tourDetail.priceNewBaby >= 0 ? tourDetail.priceNewBaby.toLocaleString("vi-VN") : "Chưa cập nhật"}
             .inner-total
               .inner-total-label Tổng cộng:
               .inner-total-price
-                span(total-price) #{tourDetail.priceNewAdult.toLocaleString("vi-VN")}
-                span đ
-            button.inner-button-add-cart(tour-id=tourDetail.id) Thêm Vào Giỏ Hàng
+                if (tourDetail.hasPrices)
+                  span(total-price) #{tourDetail.priceNewAdult.toLocaleString("vi-VN")}
+                  span đ
+                else
+                  span Chưa cập nhật
+            if (tourDetail.isExpired)
+              button.inner-button-add-cart(type="button" disabled style="background: #9ca3af; cursor: not-allowed;") Tour Đã Khởi Hành
+            else if (!tourDetail.hasPrices)
+              button.inner-button-add-cart(type="button" disabled style="background: #9ca3af; cursor: not-allowed;") Tour Chưa Cập Nhật Giá
+            else
+              button.inner-button-add-cart(tour-id=tourDetail.id) Thêm Vào Giỏ Hàng
   // End Section 10
